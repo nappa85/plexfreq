@@ -847,6 +847,24 @@ Symphonia 0.6.1 is built pure Rust, with default features off and `flac, mp3,
 aac, alac, isomp4, ogg, vorbis, wav, pcm` enabled. It has no Opus or WMA
 decoder (docs.rs/symphonia 0.6.1; crate sources).
 
+The probe (`decode.rs`) registers the compiled-in formats plus a reader that
+skips a leading ID3v2 tag (`id3.rs`). Symphonia's probe scans byte by byte for a
+format marker, so without an ID3v2 reader the tag is scanned as junk. A UTF-16
+byte-order mark (`FF FE`) in tag text is also an MPEG-1 Layer I sync word, and
+when another marker sits one plausible frame length further on, the probe
+selects the `mp1` reader, whose codec is not compiled in (`symphonia-core`
+`formats/probe.rs`, `symphonia-bundle-mp3` `MpaReader::score`). The skip reader
+claims `ID3` only when the 10-byte header is valid (version 2–4, revision below
+0xFF, synchsafe size; ID3v2 §3.1) and skips the body and any v2.4 footer
+without parsing frames; a tag that claims to run past the known end of the
+media is left to the scan, while on a stream of unknown length it fails the
+probe. It is registered at the preferred tier. Symphonia's own `id3v2` reader is not used: it keeps
+embedded pictures for the life of the format reader, regardless of
+`MetadataOptions` limits, and a malformed header fails the whole probe. Its
+`id3v1` and `ape` readers stay off too: they register trailing anchors, so the
+probe would read the end of the file before the forward scan and `mp4.rs` would
+lose `moov` (below).
+
 Each decoder picks the first audio track with a compiled decoder (ignoring
 cover-art video tracks) and seeks sample-accurately for resume. Mono is
 duplicated to stereo; more than 2 channels get an ITU-style downmix normalized
@@ -862,7 +880,7 @@ format reader" error.
   the bytes the demuxer already reads, with no extra HTTP request, and derives
   delay and valid length from iTunSMPB or the first non-empty edit.
 
-**Resampling.** rubato 5.0.1 asynchronous sinc resampler (128 taps, no FFT
+**Resampling.** rubato 5.1.0 asynchronous sinc resampler (128 taps, no FFT
 dependency; rubato README and `Async` source). Edges are extended rather than
 zero-padded, the filter delay is discarded, and the output length is exactly
 round(n × ratio).

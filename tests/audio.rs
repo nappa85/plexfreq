@@ -376,6 +376,76 @@ fn mp3_and_aac_container_joins_trim_encoder_padding() {
     }
 }
 
+/// An ID3v2.3 tag with UTF-16 text whose byte-order marks (`FF FE`, also an
+/// MPEG-1 Layer I sync word) sit one 128 kbps Layer I frame (140 bytes) apart,
+/// then `picture` bytes of cover art.
+fn id3_with_false_layer1_sync(picture: usize) -> Vec<u8> {
+    let frame = |id: &[u8], body: &[u8]| {
+        let mut frame = id.to_vec();
+        frame.extend((body.len() as u32).to_be_bytes());
+        frame.extend([0, 0]);
+        frame.extend(body);
+        frame
+    };
+    let mut text = vec![1u8, 0xff, 0xfe, b'C', 0];
+    text.extend([b'a'; 136]);
+    text.extend([0xff, 0xfe, b'2', 0]);
+    let mut apic = b"\0image/jpeg\0\x03\0".to_vec();
+    apic.extend(std::iter::repeat_n(0x5a, picture));
+    let mut frames = frame(b"TXXX", &text);
+    if picture > 0 {
+        frames.extend(frame(b"APIC", &apic));
+    }
+    let size = frames.len();
+    let mut tag = b"ID3\x03\x00\x00".to_vec();
+    tag.extend([21, 14, 7, 0].map(|shift| ((size >> shift) & 0x7f) as u8));
+    tag.extend(frames);
+    tag
+}
+
+/// The tag is skipped, not probed as audio, including one larger than the
+/// probe's 1 MiB scan limit.
+#[test]
+fn id3_tag_text_is_not_probed_as_mpeg_audio() {
+    let dir = tempfile::tempdir().unwrap();
+    let wave = dir.path().join("tone.wav");
+    let plain = dir.path().join("plain.mp3");
+    wav(&wave, RATE, 48000, 4096);
+    encode_audio(&wave, &plain, "libmp3lame");
+    for picture in [0, 2 << 20] {
+        let tagged = dir.path().join(format!("tagged-{picture}.mp3"));
+        let mut data = id3_with_false_layer1_sync(picture);
+        data.extend(std::fs::read(&plain).unwrap());
+        std::fs::write(&tagged, data).unwrap();
+        let pcm = decode_alone(&tagged);
+        assert_eq!(pcm.len(), 96000, "picture={picture}");
+        assert!(
+            pcm[4000..90000].iter().all(|x| (*x - 0.125).abs() < 0.03),
+            "picture={picture}"
+        );
+    }
+}
+
+/// A header that is not a valid ID3v2 header, or one claiming more bytes than
+/// the file has, is left to the scan, which finds the audio after it.
+#[test]
+fn invalid_id3_header_is_scanned_past() {
+    let dir = tempfile::tempdir().unwrap();
+    let wave = dir.path().join("tone.wav");
+    let plain = dir.path().join("plain.mp3");
+    wav(&wave, RATE, 48000, 4096);
+    encode_audio(&wave, &plain, "libmp3lame");
+    let headers: [&[u8]; 2] = [b"ID3\xff\0\0\0\0\0\x10", b"ID3\x03\0\0\x7f\x7f\x7f\x7f"];
+    for (n, header) in headers.into_iter().enumerate() {
+        let file = dir.path().join(format!("bad-{n}.mp3"));
+        let mut data = header.to_vec();
+        data.extend([0u8; 16]);
+        data.extend(std::fs::read(&plain).unwrap());
+        std::fs::write(&file, data).unwrap();
+        assert_eq!(decode_alone(&file).len(), 96000, "header {n}");
+    }
+}
+
 #[test]
 fn mp3_and_aac_resume_seek_keep_heard_time_separate_from_position() {
     let dir = tempfile::tempdir().unwrap();
@@ -502,6 +572,7 @@ fn audio_track_is_selected_beside_a_video_stream() {
         .args(["-f", "lavfi", "-i", "color=c=red:s=16x16:d=1:r=5", "-i"])
         .arg(&wave)
         .args(["-map", "0:v", "-map", "1:a", "-c:v", "mpeg4", "-c:a", "aac"])
+        .args(["-b:a", "192k"])
         .arg(&file)
         .status()
         .expect("FFmpeg fixture encoder is required");

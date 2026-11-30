@@ -2,6 +2,7 @@ mod decode;
 pub mod dsp;
 pub(crate) mod formats;
 mod http;
+mod id3;
 mod mp4;
 mod output;
 mod pulse;

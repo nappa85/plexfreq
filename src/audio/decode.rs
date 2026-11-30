@@ -2,7 +2,7 @@
 //! delay/padding, map channels to stereo and resample to the engine rate.
 //! The thread may block on file or HTTP reads; the audio actor only takes
 //! ready PCM, so a stalled stream never blocks transport or output.
-use super::{http, mp4, resample::Resampler, Source, CHANNELS, RATE};
+use super::{http, id3, mp4, resample::Resampler, Source, CHANNELS, RATE};
 use crate::{Error, Result};
 use std::{
     collections::VecDeque,
@@ -14,7 +14,10 @@ use symphonia::core::{
     audio::{Channels, Position},
     codecs::audio::{AudioDecoder, AudioDecoderOptions},
     errors::Error as DecodeError,
-    formats::{probe::Hint, FormatOptions, FormatReader, SeekMode, SeekTo, TrackType},
+    formats::{
+        probe::{Hint, Probe},
+        FormatOptions, FormatReader, SeekMode, SeekTo, TrackType,
+    },
     io::{MediaSource, MediaSourceStream},
     meta::MetadataOptions,
     units::{TimeBase, Timestamp},
@@ -22,6 +25,17 @@ use symphonia::core::{
 
 const DECODE_FAILED: &str = "Audio decoding or streaming failed";
 const SEEK_FAILED: &str = "Audio seeking failed";
+
+/// The compiled-in formats, plus a leading ID3v2 tag skipped unparsed
+/// (`id3.rs`). No trailing-tag readers: their end-of-file anchors would make
+/// the probe read past `moov` before the forward scan (`mp4.rs`).
+static PROBE: std::sync::LazyLock<Probe> = std::sync::LazyLock::new(|| {
+    let mut probe = Probe::new();
+    symphonia::default::register_enabled_formats(&mut probe);
+    // Preferred, so it wins even if Symphonia's own ID3v2 reader is enabled.
+    probe.register_metadata_at_tier::<id3::Skip<'_>>(symphonia::core::common::Tier::Preferred);
+    probe
+});
 
 /// PCM produced by the thread, consumed by the actor.
 #[derive(Default)]
@@ -554,7 +568,7 @@ fn decode(
 ) -> std::result::Result<(), &'static str> {
     let (tap, moov) = mp4::Tap::new(open(input)?);
     let stream = MediaSourceStream::new(Box::new(tap), Default::default());
-    let mut format = symphonia::default::get_probe()
+    let mut format = PROBE
         .probe(
             &hint,
             stream,

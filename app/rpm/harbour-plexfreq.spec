@@ -1,5 +1,5 @@
 Name: harbour-plexfreq
-Version: 0.2.0
+Version: 0.2.1
 Release: 1
 Summary: Plex music player for Sailfish OS
 License: GPLv3+
@@ -34,6 +34,9 @@ strip --strip-unneeded harbour-plexfreq
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Mon Nov 30 2026 PlexFreq contributors - 0.2.1-1
+- MP3s with certain tags (UTF-16 text, or tags over 1 MB) no longer fail with "unsupported audio codec"
+- Updated dependencies
 * Mon Nov 23 2026 PlexFreq contributors - 0.2.0-1
 - Jellyfin servers (10.9 or newer) are supported next to Plex: sign in with a password or Quick Connect
 - Browsing, search, home sections, genre and year filters, playback, transcoding, downloads, lyrics, favourites, playlists, play history and radio work on Jellyfin
