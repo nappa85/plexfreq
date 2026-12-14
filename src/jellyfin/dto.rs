@@ -438,3 +438,23 @@ pub(super) fn lyrics(body: &[u8]) -> Result<Vec<Line>> {
         })
         .collect())
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// `whole` converts only finite non-negative values below 2^64, to their
+    /// integer part exactly.
+    #[kani::proof]
+    fn whole_never_saturates() {
+        let v: f64 = kani::any();
+        if let Some(n) = whole(Some(v)) {
+            assert!(v.is_finite() && v >= 0.0);
+            // Strictly below 2^64: at 2^64 the cast would saturate.
+            assert!(v < u64::MAX as f64);
+            assert!(n as f64 == v.trunc());
+        }
+        assert!(whole(None).is_none());
+        kani::cover!(whole(Some(v)).is_some());
+    }
+}

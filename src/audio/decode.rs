@@ -246,17 +246,17 @@ impl Decoder {
     /// restart policy's own near-end window.
     pub fn ended_early(&self, margin_ms: u64) -> bool {
         let duration = self.source.duration;
-        let reached = self.source.resume + self.produced * 1000 / u64::from(RATE);
+        let reached = played_ms(self.source.resume, self.produced);
         self.transcoded
             && self.clean_end
             && duration > 0
-            && reached + margin_ms.max(duration / 50) < duration
+            && reached.saturating_add(margin_ms.max(duration / 50)) < duration
     }
     pub fn reached_ms(&self) -> u64 {
-        self.source.resume + self.produced * 1000 / u64::from(RATE)
+        played_ms(self.source.resume, self.produced)
     }
     pub fn take(&mut self, frames: usize) -> Vec<f32> {
-        let count = (frames * CHANNELS).min(self.pcm.len());
+        let count = frames.saturating_mul(CHANNELS).min(self.pcm.len());
         self.frames += count as u64 / CHANNELS as u64;
         self.pcm.drain(..count).collect()
     }
@@ -303,6 +303,13 @@ impl Drop for Decoder {
 enum Input {
     File(std::path::PathBuf),
     Http(http::Source),
+}
+
+/// Milliseconds reached after `produced` frames at RATE from `resume` ms.
+/// Saturates instead of overflowing.
+fn played_ms(resume: u64, produced: u64) -> u64 {
+    let ms = u128::from(produced) * 1000 / u128::from(RATE);
+    resume.saturating_add(u64::try_from(ms).unwrap_or(u64::MAX))
 }
 
 /// Track timestamps to engine-independent frame positions at `rate`.
@@ -773,5 +780,87 @@ mod tests {
             safe_uri("https://fixture.invalid/audio?x=1&X-Plex-Token=fixture-secret").unwrap();
         assert_eq!(token, "fixture-secret");
         assert_eq!(uri, "https://fixture.invalid/audio?x=1");
+    }
+}
+
+#[cfg(test)]
+mod played_tests {
+    use super::*;
+
+    #[test]
+    fn played_ms_matches_the_plain_formula_saturates_and_grows() {
+        for (resume, produced) in [
+            (0, 0),
+            (1_000, 48_000),
+            (u64::MAX / 2, u64::MAX / 1000),
+            (7, 47_999),
+        ] {
+            assert_eq!(
+                played_ms(resume, produced),
+                resume + produced * 1000 / u64::from(RATE)
+            );
+        }
+        assert_eq!(played_ms(u64::MAX, 1), u64::MAX);
+        assert_eq!(played_ms(0, u64::MAX), u64::MAX / 48);
+        // Monotonic in the frames produced, across the saturation point.
+        let steps = [
+            0,
+            1,
+            47,
+            48,
+            48_000,
+            u64::MAX / 1000,
+            u64::MAX / 2,
+            u64::MAX,
+        ];
+        for resume in [0, 1_000, u64::MAX - 1] {
+            for pair in steps.windows(2) {
+                assert!(played_ms(resume, pair[0]) <= played_ms(resume, pair[1]));
+            }
+        }
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+    use std::num::NonZero;
+
+    fn any_timeline() -> Timeline {
+        let (numer, denom): (u32, u32) = (kani::any(), kani::any());
+        let (Some(numer), Some(denom)) = (NonZero::new(numer), NonZero::new(denom)) else {
+            return Timeline {
+                base: None,
+                rate: kani::any(),
+            };
+        };
+        Timeline {
+            base: Some(TimeBase { numer, denom }),
+            rate: kani::any(),
+        }
+    }
+
+    /// Converting a timestamp to frames never overflows the i128 arithmetic,
+    /// for any timestamp, time base and rate.
+    #[kani::proof]
+    fn timeline_frames_never_overflow() {
+        let _ = any_timeline().frames(kani::any());
+    }
+
+    /// Converting frames to a timestamp never overflows or divides by zero.
+    #[kani::proof]
+    fn timeline_timestamp_never_overflows() {
+        let _ = any_timeline().timestamp(kani::any());
+    }
+
+    // `played_ms` divides a 128-bit value: one call per harness keeps each
+    // within budget. Two calls (monotonicity, or comparison with the plain
+    // u64 formula) are out of budget; `played_tests` covers those.
+
+    /// Played time never goes below the resume point.
+    #[kani::proof]
+    fn played_ms_never_goes_below_the_resume_point() {
+        let (resume, produced): (u64, u64) = (kani::any(), kani::any());
+        assert!(played_ms(resume, produced) >= resume);
     }
 }

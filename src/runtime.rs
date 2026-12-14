@@ -1334,7 +1334,7 @@ fn worker(
                         audio_error(&events, message);
                     }
                     Event::Seeked(position) => {
-                        crate::mutex_lock(&shared.seeks).push(position as i64 * 1000);
+                        crate::mutex_lock(&shared.seeks).push(platform::mpris_micros(position));
                         shared.touched();
                         let _ = events.send(json!({"kind":"seeked","position":position}).into());
                     }
@@ -2906,5 +2906,30 @@ mod tests {
                 .album_gain,
             None
         );
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Restart attempts for a track stay within 1..=RESTART_ATTEMPTS, and an
+    /// admitted attempt number is the stored one.
+    #[kani::proof]
+    #[kani::unwind(5)]
+    fn restart_attempts_stay_bounded() {
+        let mut failures = Failures::default();
+        for _ in 0..4 {
+            let occurrence = if kani::any() { "a" } else { "b" };
+            let admitted = failures.admit_restart(occurrence, kani::any(), kani::any());
+            if let Some(attempt) = admitted {
+                assert!((1..=RESTART_ATTEMPTS).contains(&attempt));
+                assert_eq!(failures.episode.as_ref().map(|e| e.attempts), Some(attempt));
+            }
+        }
+        kani::cover!(failures
+            .episode
+            .as_ref()
+            .is_some_and(|e| e.attempts == RESTART_ATTEMPTS));
     }
 }

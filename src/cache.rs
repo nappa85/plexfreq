@@ -2345,7 +2345,7 @@ async fn download(
             s.downloading = false;
         }
         commit(&shared.root, &shared.state)?;
-        fs::File::open(&shared.root)?.sync_all()?;
+        crate::sync_dir(&shared.root)?;
         Ok(())
     })
     .await?;
@@ -2377,7 +2377,12 @@ pub(crate) fn parse_range(value: &str) -> Option<(u64, u64, u64)> {
     let start = start.parse().ok()?;
     let end = end.parse().ok()?;
     let total = total.parse().ok()?;
-    (end >= start && end < total).then_some((start, end, total))
+    range_accepted(start, end, total).then_some((start, end, total))
+}
+
+/// The post-parse check of a Content-Range: ordered and inside the total.
+fn range_accepted(start: u64, end: u64, total: u64) -> bool {
+    end >= start && end < total
 }
 pub(crate) fn response_validator(headers: &reqwest::header::HeaderMap) -> Option<String> {
     headers
@@ -3390,5 +3395,38 @@ mod policy_tests {
         assert!(cache
             .schedule_for("scope", mock.stream_policy(&conn), vec![numeric], 0)
             .is_err());
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// An accepted range has a length `end - start + 1` that cannot overflow
+    /// and fits inside the total.
+    #[kani::proof]
+    fn accepted_range_length_fits_the_total() {
+        let start: u64 = kani::any();
+        let end: u64 = kani::any();
+        let total: u64 = kani::any();
+        let accepted = range_accepted(start, end, total);
+        if accepted {
+            assert!(end - start + 1 <= total);
+        }
+        kani::cover!(accepted);
+    }
+
+    /// A configuration that passes `validate` has a byte limit that fits u64
+    /// (the cache computes `limit_mb * 1024 * 1024`).
+    #[kani::proof]
+    fn validated_limit_fits_in_bytes() {
+        let config = Config {
+            limit_mb: kani::any(),
+            ahead: kani::any(),
+            ..Config::default()
+        };
+        if config.validate().is_ok() {
+            assert!(config.limit_mb.checked_mul(1024 * 1024).is_some());
+        }
     }
 }

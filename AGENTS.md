@@ -50,13 +50,14 @@
 - Reviewer setup (adopted from ../mimik, user decisions 2026-10-16, 2026-11-07 and
   2026-11-22):
   - External reviewers run through the `external-agents` skill
-    (https://github.com/nappa85/external-agents at commit 0778f04, a git clone in
+    (https://github.com/nappa85/external-agents at commit 33d3ee8, a git clone in
     `/media/data/mimik/external-agents-git` linked as `~/.claude/skills/external-agents`;
     keep it updated from upstream. It installs its pinned opencode in `~/.opencode/bin`,
     which must come first on PATH) with the panel
-    `? opencode:opencode/deepseek-v4.1-flash-free` (`EXTERNAL_REVIEWERS` or
-    `--reviewers`), next to a fresh Opus subagent (never Sonnet), in parallel. Opus is
-    the main reviewer; DeepSeek v4.1 Flash is the optional external one. If a slot has no
+    `? opencode:opencode/muse-ember-1.1-free | opencode:opencode/deepseek-v4.1-flash-free`
+    (`EXTERNAL_REVIEWERS` or `--reviewers`), next to a fresh Opus subagent (never
+    Sonnet), in parallel. Opus is the main reviewer; the optional external slot tries
+    Muse Ember 1.1, then DeepSeek v4.1 Flash. If a slot has no
     available reviewer, proceed with the others and record it.
   - The skill snapshots the tracked and untracked non-ignored files without VCS data.
     `.gitignore` keeps build output, packages, logs, Plex session/queue/resume/listen/

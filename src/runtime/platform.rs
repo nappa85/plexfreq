@@ -474,7 +474,7 @@ async fn mpris(bus: Shared, events: mpsc::Sender<Outgoing>, halt: Halt, wakes: A
                                 path,
                                 "org.mpris.MediaPlayer2.Player",
                                 "Seeked",
-                                &(now.position as i64 * 1000,),
+                                &(mpris_micros(now.position),),
                             )
                             .await
                             .is_ok());
@@ -1206,7 +1206,7 @@ impl Player {
         }
         data.insert(
             "mpris:length".into(),
-            OwnedValue::from(track["duration"].as_i64().unwrap_or(0) * 1000),
+            OwnedValue::from(mpris_micros(track["duration"].as_u64().unwrap_or(0))),
         );
         for (property, key) in [("xesam:title", "title"), ("xesam:album", "parentTitle")] {
             if let Some(value) = Self::owned(zbus::Variant::from(
@@ -1259,6 +1259,13 @@ impl Player {
         properties
     }
 }
+/// Milliseconds as MPRIS microseconds, saturating at i64::MAX instead of
+/// wrapping (`as i64 * 1000` overflows for huge values).
+pub(crate) fn mpris_micros(milliseconds: u64) -> i64 {
+    i64::try_from(milliseconds)
+        .unwrap_or(i64::MAX)
+        .saturating_mul(1000)
+}
 #[zbus::interface(name = "org.mpris.MediaPlayer2.Player")]
 impl Player {
     fn next(&self) {
@@ -1295,8 +1302,8 @@ impl Player {
         if !state.seekable {
             return;
         }
-        let position = (state.position as i64 * 1000).saturating_add(offset);
-        if state.duration > 0 && position > state.duration as i64 * 1000 {
+        let position = mpris_micros(state.position).saturating_add(offset);
+        if state.duration > 0 && position > mpris_micros(state.duration) {
             self.next();
         } else {
             self.set_position(self.track_id(), position.max(0));
@@ -1307,7 +1314,7 @@ impl Player {
         if state.seekable
             && id == self.track_id()
             && position >= 0
-            && position <= state.duration as i64 * 1000
+            && position <= mpris_micros(state.duration)
         {
             self.command(json!({"op":"audio_seek","position":position/1000}));
         }
@@ -1371,7 +1378,7 @@ impl Player {
     }
     #[zbus(property)]
     fn position(&self) -> i64 {
-        self.shared.playback().position as i64 * 1000
+        mpris_micros(self.shared.playback().position)
     }
     #[zbus(property)]
     fn volume(&self) -> f64 {
@@ -1911,5 +1918,23 @@ mod network_tests {
         assert_eq!(manager_facts("bluetooth", 70), facts(false, false, true));
         assert_eq!(manager_facts("vpn", 70), facts(false, false, true));
         assert_eq!(manager_facts("", 20), facts(false, false, false));
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// The conversion is exact while it fits, never negative, and monotonic.
+    #[kani::proof]
+    fn mpris_micros_is_exact_then_saturates() {
+        let (a, b): (u64, u64) = (kani::any(), kani::any());
+        if a <= (i64::MAX / 1000) as u64 {
+            assert_eq!(mpris_micros(a), a as i64 * 1000);
+        }
+        assert!(mpris_micros(a) >= 0);
+        if a <= b {
+            assert!(mpris_micros(a) <= mpris_micros(b));
+        }
     }
 }

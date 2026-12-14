@@ -687,3 +687,70 @@ mod tests {
         assert_eq!(bytes(TARGET_MS), 48 * 300 * 8);
     }
 }
+
+/// The Rust side of the libpulse callbacks, called directly (no libpulse), so
+/// Miri checks their pointer casts and RefCell use (tools/verify.sh).
+#[cfg(test)]
+mod callback_tests {
+    use super::*;
+
+    fn userdata<T>(cell: &RefCell<T>) -> *mut c_void {
+        ptr::from_ref(cell).cast_mut().cast()
+    }
+
+    #[test]
+    fn events_record_cork_requests_and_ignore_other_names() {
+        let events = RefCell::new(Events::default());
+        let userdata = userdata(&events);
+        let cork = CString::new(pa::PA_STREAM_EVENT_REQUEST_CORK).unwrap();
+        let uncork = CString::new(pa::PA_STREAM_EVENT_REQUEST_UNCORK).unwrap();
+        let other = CString::new("other").unwrap();
+        event_callback(ptr::null_mut(), cork.as_ptr(), ptr::null_mut(), userdata);
+        event_callback(ptr::null_mut(), uncork.as_ptr(), ptr::null_mut(), userdata);
+        event_callback(ptr::null_mut(), other.as_ptr(), ptr::null_mut(), userdata);
+        event_callback(ptr::null_mut(), ptr::null(), ptr::null_mut(), userdata);
+        let events = events.borrow();
+        assert_eq!(events.cork_requests, 1);
+        assert_eq!(events.uncork_requests, 1);
+    }
+
+    #[test]
+    fn start_and_underflow_toggle_running() {
+        let events = RefCell::new(Events::default());
+        let userdata = userdata(&events);
+        started_callback(ptr::null_mut(), userdata);
+        {
+            let events = events.borrow();
+            assert!(events.running);
+            assert!(!events.underrun);
+        }
+        underflow_callback(ptr::null_mut(), userdata);
+        let events = events.borrow();
+        assert!(!events.running);
+        assert!(events.underrun);
+        assert_eq!(events.underflows, 1);
+    }
+
+    #[test]
+    fn sink_input_records_cork_state_and_failed_lookups() {
+        let events = RefCell::new(Events::default());
+        // SAFETY: zeroed C POD record; only `corked` is read, no pointer field.
+        let mut info: pa::pa_sink_input_info = unsafe { std::mem::zeroed() };
+        info.corked = 1;
+        sink_input_callback(ptr::null_mut(), &info, 0, userdata(&events));
+        assert_eq!(events.borrow().server_corked, Some(true));
+        let events = RefCell::new(Events::default());
+        sink_input_callback(ptr::null_mut(), ptr::null(), -1, userdata(&events));
+        assert_eq!(events.borrow().server_corked, Some(false));
+    }
+
+    #[test]
+    fn drain_marks_drained_only_on_success() {
+        let events = RefCell::new(Events::default());
+        let userdata = userdata(&events);
+        drain_callback(ptr::null_mut(), 0, userdata);
+        assert!(!events.borrow().drained);
+        drain_callback(ptr::null_mut(), 1, userdata);
+        assert!(events.borrow().drained);
+    }
+}

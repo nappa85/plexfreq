@@ -323,6 +323,28 @@ pub unsafe extern "C" fn pf_string_free(value: *mut c_char) {
 mod tests {
     use super::*;
 
+    /// Ownership pairs that start no worker thread, so Miri's leak check
+    /// stays on for them (see tools/verify.sh).
+    #[test]
+    fn owned_strings_and_boxes_round_trip_without_a_worker() {
+        unsafe {
+            let value = output(json!({"ok": true, "text": "a\u{0}b"}));
+            let parsed: serde_json::Value =
+                serde_json::from_slice(CStr::from_ptr(value).to_bytes()).unwrap();
+            assert_eq!(parsed["text"], "a\u{0}b");
+            pf_string_free(value);
+
+            let dir = CString::new("/nonexistent").unwrap();
+            let built = construct(dir.as_ptr(), Ok::<_, ()>);
+            assert_eq!(*built, PathBuf::from("/nonexistent"));
+            drop(Box::from_raw(built));
+            assert!(construct(dir.as_ptr(), |_| Err::<PathBuf, _>(())).is_null());
+            assert!(construct(ptr::null(), Ok::<_, ()>).is_null());
+            let panicking = construct(dir.as_ptr(), |_| -> Result<PathBuf, ()> { panic!("boom") });
+            assert!(panicking.is_null());
+        }
+    }
+
     #[test]
     fn boundary_handles_invalid_input_and_paired_ownership() {
         unsafe {
@@ -357,6 +379,69 @@ mod tests {
             pf_download_control_free(ptr::null_mut());
             pf_free(ptr::null_mut());
             pf_string_free(ptr::null_mut());
+        }
+    }
+
+    /// Counts answers through the C callback's context pointer.
+    unsafe extern "C" fn count_answers(context: *mut c_void, _bytes: *const u8, _len: usize) {
+        // SAFETY: the tests pass a live AtomicUsize as the context.
+        unsafe {
+            &*context
+                .cast_const()
+                .cast::<std::sync::atomic::AtomicUsize>()
+        }
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// Artwork requests without a `Runtime`: a null `done` gives null; a null
+    /// handle gives a failed request, answered asynchronously on the shared
+    /// async runtime thread, whose callback runs at most once and never after
+    /// cancel/release return (so the counter outlives every call).
+    #[test]
+    fn artwork_requests_without_a_runtime_are_answered_at_most_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        unsafe {
+            let id = CString::new("image://plexfreq/ab/2f").unwrap();
+            assert!(pf_artwork_request(ptr::null(), id.as_ptr(), None, ptr::null_mut()).is_null());
+
+            let answers = AtomicUsize::new(0);
+            let context = std::ptr::from_ref(&answers).cast_mut().cast::<c_void>();
+            let request =
+                pf_artwork_request(ptr::null(), id.as_ptr(), Some(count_answers), context);
+            assert!(!request.is_null());
+            pf_artwork_cancel(request);
+            pf_artwork_cancel(request);
+            pf_artwork_release(request);
+            assert!(answers.load(Ordering::SeqCst) <= 1);
+
+            let answers = AtomicUsize::new(0);
+            let context = std::ptr::from_ref(&answers).cast_mut().cast::<c_void>();
+            let request =
+                pf_artwork_request(ptr::null(), ptr::null(), Some(count_answers), context);
+            assert!(!request.is_null());
+            pf_artwork_release(request);
+            assert!(answers.load(Ordering::SeqCst) <= 1);
+
+            // Left to answer: the callback runs exactly once, on the async
+            // runtime thread, before the request is released.
+            let answers = AtomicUsize::new(0);
+            let context = std::ptr::from_ref(&answers).cast_mut().cast::<c_void>();
+            let request =
+                pf_artwork_request(ptr::null(), id.as_ptr(), Some(count_answers), context);
+            assert!(!request.is_null());
+            for _ in 0..1000 {
+                if answers.load(Ordering::SeqCst) > 0 {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert_eq!(answers.load(Ordering::SeqCst), 1);
+            pf_artwork_release(request);
+            assert_eq!(answers.load(Ordering::SeqCst), 1);
+
+            pf_artwork_cancel(ptr::null());
+            pf_artwork_release(ptr::null_mut());
+            pf_artwork_free(ptr::null_mut());
         }
     }
 }

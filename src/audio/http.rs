@@ -129,7 +129,14 @@ fn content_range(value: &str) -> Option<(u64, u64, Option<u64>)> {
         "*" => None,
         total => Some(total.parse::<u64>().ok()?),
     };
-    (end >= start && total.is_none_or(|total| end < total)).then_some((start, end, total))
+    span_accepted(start, end, total).then_some((start, end, total))
+}
+/// The post-parse range check: the span is ordered, it lies inside a known
+/// total, and it ends before byte `u64::MAX`. A last byte at `u64::MAX` would
+/// need a complete length of 2^64, so the end offset (`end + 1`) of every
+/// accepted span, and its byte count `end - start + 1`, fit in u64.
+fn span_accepted(start: u64, end: u64, total: Option<u64>) -> bool {
+    end >= start && end < u64::MAX && total.is_none_or(|total| end < total)
 }
 impl Representation {
     fn layout(
@@ -220,6 +227,12 @@ enum Attempt {
     Failed(&'static str),
     /// The decoder no longer reads (teardown).
     Closed,
+}
+
+/// Absolute offset just past the buffered bytes. Saturates: a seek can move the
+/// window start anywhere in u64, and the end must not wrap.
+fn window_end(start: u64, buffered: usize) -> u64 {
+    start.saturating_add(buffered as u64)
 }
 
 /// The byte window shared by the network task (producer) and the decoder
@@ -434,7 +447,7 @@ impl Stream {
                 }
                 end => {
                     return Attempt::Interrupted {
-                        offset: offset + delivered,
+                        offset: offset.saturating_add(delivered),
                         delivered,
                         // A full response ending before the requested offset.
                         stalled: matches!(end, Ok(None)) && skip > 0,
@@ -491,7 +504,7 @@ impl Stream {
                 }
             }
             self.buffer.readable.notify_all();
-            *delivered += chunk.len() as u64;
+            *delivered = delivered.saturating_add(chunk.len() as u64);
             self.proven = true;
         }
         Ok(())
@@ -634,7 +647,7 @@ impl Reader {
     /// Window facts for pre-load timing, read under one lock.
     pub(super) fn facts(&self) -> Facts {
         let window = self.buffer.lock();
-        let end = window.start + window.data.len() as u64;
+        let end = window_end(window.start, window.data.len());
         Facts {
             buffered: window.data.len() as u64,
             complete: window.eof && window.total.is_none_or(|total| end == total),
@@ -721,7 +734,7 @@ impl io::Read for Source {
                     "audio reader stopped",
                 ));
             }
-            let end = window.start + window.data.len() as u64;
+            let end = window_end(window.start, window.data.len());
             // A broken transfer still hands over what it received first: the
             // decoder plays it, then fails at the heard position.
             if let Some(message) = window.error {
@@ -742,7 +755,7 @@ impl io::Read for Source {
                 // Discard bytes the decoder skipped (or will skip) over.
                 let skip = (self.position - window.start).min(window.data.len() as u64);
                 window.data.drain(..skip as usize);
-                window.start += skip;
+                window.start = window.start.saturating_add(skip);
                 buffer.room.notify_one();
             }
             if self.position == window.start && !window.data.is_empty() {
@@ -752,8 +765,8 @@ impl io::Read for Source {
                 out[..first].copy_from_slice(&front[..first]);
                 out[first..count].copy_from_slice(&back[..count - first]);
                 window.data.drain(..count);
-                window.start += count as u64;
-                self.position += count as u64;
+                window.start = window.start.saturating_add(count as u64);
+                self.position = self.position.saturating_add(count as u64);
                 drop(window);
                 buffer.room.notify_one();
                 return Ok(count);
@@ -780,10 +793,10 @@ impl io::Seek for Source {
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid audio seek"))?;
         if self.progressive && target != self.position {
             let window = self.buffer.lock();
-            let end = window.start + window.data.len() as u64;
+            let end = window_end(window.start, window.data.len());
             // Only movement inside the buffered window (or a short forward
             // skip of bytes in flight) is possible without byte ranges.
-            if target < window.start || target > end + FORWARD_WAIT {
+            if target < window.start || target > end.saturating_add(FORWARD_WAIT) {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
                     "progressive stream cannot seek",
@@ -1419,5 +1432,48 @@ mod tests {
             ),
             Some((0, Some(10), Some(6)))
         );
+    }
+
+    #[test]
+    fn content_range_rejects_a_span_ending_at_the_last_u64_byte() {
+        assert_eq!(content_range("bytes 0-18446744073709551615/*"), None);
+        assert_eq!(content_range("bytes 1-18446744073709551615/*"), None);
+        assert_eq!(
+            content_range("bytes 18446744073709551614-18446744073709551615/*"),
+            None
+        );
+        assert_eq!(
+            content_range("bytes 0-18446744073709551614/*"),
+            Some((0, u64::MAX - 1, None))
+        );
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// An accepted span has a representable end offset (`end + 1`, the window
+    /// end after its bytes arrive) and byte count (`end - start + 1`, as
+    /// `layout` computes it).
+    #[kani::proof]
+    fn accepted_span_length_does_not_overflow() {
+        let start: u64 = kani::any();
+        let end: u64 = kani::any();
+        let total: Option<u64> = kani::any();
+        let accepted = span_accepted(start, end, total);
+        if accepted {
+            assert!(end.checked_add(1).is_some());
+            assert!((end - start).checked_add(1).is_some());
+        }
+        kani::cover!(accepted && end == u64::MAX - 1);
+    }
+
+    /// `window_end` never panics and never ends before the window start.
+    #[kani::proof]
+    fn window_end_never_wraps() {
+        let start: u64 = kani::any();
+        let buffered: usize = kani::any();
+        assert!(window_end(start, buffered) >= start);
     }
 }

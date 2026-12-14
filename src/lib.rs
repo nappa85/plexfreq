@@ -130,6 +130,18 @@ pub(crate) fn mutex_lock<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuar
     mutex.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
+/// fsync a directory so a rename or unlink inside it is durable. A no-op under
+/// Miri, which does not model directory handles.
+#[cfg(not(miri))]
+pub(crate) fn sync_dir(path: &std::path::Path) -> std::io::Result<()> {
+    std::fs::File::open(path)?.sync_all()
+}
+
+#[cfg(miri)]
+pub(crate) fn sync_dir(_path: &std::path::Path) -> std::io::Result<()> {
+    Ok(())
+}
+
 /// Shared atomic file write: temp file with 0600, fsync, rename, dir fsync.
 /// Used for cache index, offline snapshots and session state.
 pub(crate) fn atomic_write_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
@@ -156,9 +168,7 @@ pub(crate) fn atomic_write_bytes(path: &std::path::Path, bytes: &[u8]) -> Result
         // Ensure the rename itself is durable; a crash between rename and
         // journal commit could otherwise lose the file.
         if let Some(parent) = path.parent() {
-            if let Ok(dir) = fs::File::open(parent) {
-                let _ = dir.sync_all();
-            }
+            let _ = sync_dir(parent);
         }
         Ok(())
     })();
@@ -238,6 +248,18 @@ fn connection(backend: &Backend, settings: &store::Settings) -> Result<Conn> {
         token: settings.server_token.clone(),
         user_id: Some(settings.server_user_id.clone()).filter(|id| !id.is_empty()),
     })
+}
+
+/// Whether navigation steps over `item`: confirmed gone and not playable from
+/// the local cache of `namespace`. Shared by `Core::skippable` and the queue
+/// skip loops, which borrow `health` and `cache` apart from the queue.
+fn gone_and_uncached(
+    health: &health::Health,
+    cache: &cache::Cache,
+    namespace: &str,
+    item: &Item,
+) -> bool {
+    health.is_gone(&item.rating_key) && cache.lookup(namespace, item, false).is_none()
 }
 
 /// The account/server scope of everything saved on disk for `settings`. A
@@ -2242,11 +2264,9 @@ impl Core {
     /// A queued item that navigation steps over: confirmed gone and not
     /// playable from the local cache.
     fn skippable(&self, item: &Item) -> bool {
+        // `is_gone` first: the namespace (URL parse + hash) only when needed.
         self.health.is_gone(&item.rating_key)
-            && self
-                .cache
-                .lookup(&self.cache_namespace(), item, false)
-                .is_none()
+            && gone_and_uncached(&self.health, &self.cache, &self.cache_namespace(), item)
     }
     /// After a forward move from slot `audible`, step over gone items. When
     /// nothing playable remains ahead, end playback as a natural end does,
@@ -2256,16 +2276,11 @@ impl Core {
     /// On radio, the fully cached radio items are cycled first, as offline.
     /// Returns whether nothing playable was ahead (cycled or ended).
     fn settle_forward(&mut self, audible: usize) -> bool {
-        let mut hopped = false;
-        for _ in 0..self.queue.items().len() {
-            match self.queue.track() {
-                Some(track) if self.skippable(track) => {
-                    hopped = true;
-                    self.queue.advance(false);
-                }
-                _ => break,
-            }
-        }
+        let namespace = self.cache_namespace();
+        let (health, cache) = (&self.health, &self.cache);
+        let hopped = self
+            .queue
+            .skip_forward(|track| gone_and_uncached(health, cache, &namespace, track));
         if !hopped
             || self
                 .queue
@@ -2294,19 +2309,10 @@ impl Core {
     /// After a backward move, keep stepping back over gone items; fails when
     /// nothing playable lies behind (the caller restores the queue).
     fn settle_back(&mut self) -> Result<()> {
-        for _ in 0..self.queue.items().len() {
-            match self.queue.track() {
-                Some(track) if self.skippable(track) => {
-                    let cursor = self.queue.cursor();
-                    self.queue.previous();
-                    if self.queue.cursor() == cursor {
-                        return Err(Error::Input("This track is no longer on the server"));
-                    }
-                }
-                _ => return Ok(()),
-            }
-        }
-        Err(Error::Input("This track is no longer on the server"))
+        let namespace = self.cache_namespace();
+        let (health, cache) = (&self.health, &self.cache);
+        self.queue
+            .skip_back(|track| gone_and_uncached(health, cache, &namespace, track))
     }
     /// Where an automatic skip from the current item would land, computed on
     /// a copy so that the runtime can decide before anything changes.

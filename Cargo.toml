@@ -31,6 +31,9 @@ rubato = { version = "5.1.0", default-features = false }
 zbus = { version = "6", default-features = false, features = ["tokio", "proxy", "service"] }
 libpulse-sys = { version = "1.23", default-features = false, features = ["pa_v12"] }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
 [features]
 # In-memory MediaServer for tests. Never enabled by the build scripts that ship.
 mock-backend = []

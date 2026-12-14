@@ -501,3 +501,54 @@ mod tests {
         assert!(data.inputs_done);
     }
 }
+
+/// The Rust side of the libpulse callbacks, called directly (no libpulse), so
+/// Miri checks their pointer casts and RefCell use (tools/verify.sh).
+#[cfg(test)]
+mod callback_tests {
+    use super::*;
+
+    #[test]
+    fn sink_list_collects_entries_and_marks_the_end() {
+        let data = RefCell::new(Snapshot::default());
+        let ud = userdata(&data);
+        // SAFETY: zeroed C POD record; `name` points at a CString that stays
+        // alive for the whole call and no other pointer field is read.
+        let mut info: pa::pa_sink_info = unsafe { std::mem::zeroed() };
+        let name = CString::new("bluez_sink.headset").unwrap();
+        info.name = name.as_ptr();
+        info.volume.channels = 2;
+        sink_callback(ptr::null_mut(), &info, 0, ud);
+        {
+            let data = data.borrow();
+            assert_eq!(data.sinks.len(), 1);
+            assert!(data.sinks[0].contains("kind=bluetooth"));
+        }
+        sink_callback(ptr::null_mut(), ptr::null(), 1, ud);
+        {
+            let data = data.borrow();
+            assert!(data.sinks_done);
+            assert!(data.error.is_none());
+        }
+        let data = RefCell::new(Snapshot::default());
+        sink_callback(ptr::null_mut(), ptr::null(), -1, userdata(&data));
+        assert!(data.borrow().error.is_some());
+    }
+
+    #[test]
+    fn input_list_counts_entries_without_a_proplist() {
+        let data = RefCell::new(Snapshot::default());
+        let ud = userdata(&data);
+        // SAFETY: zeroed C POD record with a null proplist, so input_entry
+        // never reaches property_equals/pa_proplist_gets.
+        let info: pa::pa_sink_input_info = unsafe { std::mem::zeroed() };
+        input_callback(ptr::null_mut(), &info, 0, ud);
+        {
+            let data = data.borrow();
+            assert_eq!(data.inputs, 1);
+            assert!(data.streams.is_empty());
+        }
+        input_callback(ptr::null_mut(), ptr::null(), 1, ud);
+        assert!(data.borrow().inputs_done);
+    }
+}

@@ -155,23 +155,42 @@ struct Entry {
     seq: u64,
 }
 
+/// The identity -> sequence index of a [`Model`]. A trait so verification can
+/// use a small map; the program uses `HashMap`.
+trait IdIndex: Default + Clone {
+    fn get(&self, id: &u64) -> Option<&u64>;
+    fn insert(&mut self, id: u64, seq: u64);
+    fn remove(&mut self, id: &u64);
+}
+impl IdIndex for HashMap<u64, u64> {
+    fn get(&self, id: &u64) -> Option<&u64> {
+        HashMap::get(self, id)
+    }
+    fn insert(&mut self, id: u64, seq: u64) {
+        HashMap::insert(self, id, seq);
+    }
+    fn remove(&mut self, id: &u64) {
+        HashMap::remove(self, id);
+    }
+}
+
 /// Ordered newest-record-per-identity replay state. `clean == false` means
 /// the file must be rewritten before anything is appended (missing/torn
 /// newline, damaged lines, unknown contents).
 #[derive(Clone)]
-struct Model<P> {
+struct Model<P, I = HashMap<u64, u64>> {
     entries: VecDeque<(Entry, P)>,
-    ids: HashMap<u64, u64>,
+    ids: I,
     next: u64,
     lines: usize,
     clean: bool,
 }
 
-impl<P> Default for Model<P> {
+impl<P, I: IdIndex> Default for Model<P, I> {
     fn default() -> Self {
         Self {
             entries: VecDeque::new(),
-            ids: HashMap::new(),
+            ids: I::default(),
             next: 0,
             lines: 0,
             clean: false,
@@ -234,7 +253,7 @@ fn entry<T: Record>(record: &T) -> Entry {
     }
 }
 
-impl<P> Model<P> {
+impl<P, I: IdIndex> Model<P, I> {
     fn position(&self, id: u64) -> Option<usize> {
         let seq = *self.ids.get(&id)?;
         self.entries.binary_search_by_key(&seq, |(e, _)| e.seq).ok()
@@ -276,7 +295,7 @@ impl<P> Model<P> {
         self.entries.push_back((entry, payload));
         true
     }
-    fn shape(&self) -> Model<()> {
+    fn shape(&self) -> Model<(), I> {
         Model {
             entries: self.entries.iter().map(|(e, _)| (*e, ())).collect(),
             ids: self.ids.clone(),
@@ -410,7 +429,7 @@ fn sync_log<'a, T: Record + 'a>(
         file.write_all(&bytes)?;
         file.sync_data()?;
         if created {
-            fs::File::open(dir)?.sync_all()?;
+            crate::sync_dir(dir)?;
         }
         replay.lines += changed.len();
         *model = replay;
@@ -442,7 +461,7 @@ fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
     match fs::remove_file(path) {
         Ok(()) => {
             if let Some(dir) = path.parent() {
-                fs::File::open(dir)?.sync_all()?;
+                crate::sync_dir(dir)?;
             }
             Ok(())
         }
@@ -694,3 +713,134 @@ fn sync_logs(dir: &Path, settings: &Settings, disk: &mut Disk) -> Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// A small map for verification: (id, seq) pairs, at most one per id.
+    #[derive(Default, Clone)]
+    struct VecIndex(Vec<(u64, u64)>);
+    impl IdIndex for VecIndex {
+        fn get(&self, id: &u64) -> Option<&u64> {
+            self.0.iter().find(|(k, _)| k == id).map(|(_, v)| v)
+        }
+        fn insert(&mut self, id: u64, seq: u64) {
+            self.remove(&id);
+            self.0.push((id, seq));
+        }
+        fn remove(&mut self, id: &u64) {
+            self.0.retain(|(k, _)| k != id);
+        }
+    }
+
+    /// Entries with ids 0..3 so that identities repeat. The record hash plays
+    /// no part in the model's bookkeeping, so it is fixed.
+    fn any_entry() -> Entry {
+        let id: u8 = kani::any();
+        kani::assume(id < 3);
+        Entry {
+            id: u64::from(id),
+            hash: 0,
+            evictable: kani::any(),
+            seq: 0,
+        }
+    }
+
+    /// The model invariant: at most `cap` entries, one index entry per entry
+    /// pointing at its sequence, sequences strictly increasing and below `next`.
+    fn consistent(model: &Model<(), VecIndex>, cap: usize) -> bool {
+        if model.entries.len() > cap || model.ids.0.len() != model.entries.len() {
+            return false;
+        }
+        let mut previous: Option<u64> = None;
+        for (e, _) in model.entries.iter() {
+            if previous.is_some_and(|p| p >= e.seq) || e.seq >= model.next {
+                return false;
+            }
+            if model.ids.get(&e.id) != Some(&e.seq) {
+                return false;
+            }
+            previous = Some(e.seq);
+        }
+        true
+    }
+
+    /// Two applies from the empty model (where every store starts) with
+    /// identities that repeat: the invariant holds after every apply, a
+    /// refused apply changes nothing, and a refusal only happens under
+    /// `Delivered` eviction. With cap 1 the second apply replaces, evicts or is
+    /// refused; with cap 2 it inserts or replaces. (Three applies exceed the
+    /// memory budget.)
+    /// Returns whether an apply evicted an entry and whether one was refused.
+    fn apply_keeps_the_invariant(evict: Evict, cap: usize) -> (bool, bool) {
+        let mut model = Model::<(), VecIndex>::default();
+        let mut refused = false;
+        let mut evicted = false;
+        for _ in 0..2 {
+            let before = model.entries.len();
+            let ids_before = model.ids.0.clone();
+            let entry = any_entry();
+            let accepted = model.apply(entry, (), cap, evict);
+            assert!(consistent(&model, cap));
+            if !accepted {
+                assert!(matches!(evict, Evict::Delivered));
+                assert!(model.entries.len() == before);
+                refused = true;
+            } else if before == cap && ids_before.iter().all(|(id, _)| *id != entry.id) {
+                evicted = true;
+            }
+        }
+        kani::cover!(model.entries.len() == cap);
+        (evicted, refused)
+    }
+
+    // Two applies can evict or refuse only at cap 1; those harnesses also
+    // check that eviction (and, for `Delivered`, refusal) is reached.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn apply_oldest_cap_1_preserves_the_model_invariant() {
+        let (evicted, _) = apply_keeps_the_invariant(Evict::Oldest, 1);
+        kani::cover!(evicted);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn apply_delivered_cap_1_preserves_the_model_invariant() {
+        let (evicted, refused) = apply_keeps_the_invariant(Evict::Delivered, 1);
+        kani::cover!(evicted);
+        kani::cover!(refused);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn apply_oldest_cap_2_preserves_the_model_invariant() {
+        apply_keeps_the_invariant(Evict::Oldest, 2);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn apply_delivered_cap_2_preserves_the_model_invariant() {
+        apply_keeps_the_invariant(Evict::Delivered, 2);
+    }
+
+    /// The empty model, where every store starts, is consistent.
+    #[kani::proof]
+    fn the_empty_model_is_consistent() {
+        assert!(consistent(&Model::<(), VecIndex>::default(), 1));
+    }
+
+    /// After an apply, `position` finds the applied identity.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn position_finds_an_applied_identity() {
+        let cap: usize = 2;
+        let mut model = Model::<(), VecIndex>::default();
+        let first = any_entry();
+        model.apply(first, (), cap, Evict::Oldest);
+        // `second` may repeat `first`'s identity (ids 0..3).
+        let second = any_entry();
+        assert!(model.apply(second, (), cap, Evict::Oldest));
+        assert!(model.position(second.id).is_some());
+    }
+}

@@ -183,14 +183,15 @@ where
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
+fn from_float(v: f64) -> Option<i128> {
+    // i128::MAX as f64 is 2^127 (exclusive bound); i128::MIN is exact.
+    (v.is_finite() && v >= i128::MIN as f64 && v < i128::MAX as f64).then_some(v as i128)
+}
+
 /// Integer from a JSON number or numeric string; fractions truncate toward
 /// zero. Values outside `T` yield None: `as` would saturate floats, and
 /// out-of-range Plex numbers must default instead of clamping to MAX/MIN.
 fn lenient_integer<T: TryFrom<i128>>(value: &serde_json::Value) -> Option<T> {
-    fn from_float(v: f64) -> Option<i128> {
-        // i128::MAX as f64 is 2^127 (exclusive bound); i128::MIN is exact.
-        (v.is_finite() && v >= i128::MIN as f64 && v < i128::MAX as f64).then_some(v as i128)
-    }
     let wide = match value {
         serde_json::Value::Number(n) => n
             .as_i64()
@@ -649,5 +650,25 @@ mod entry_id_tests {
         );
         assert!(serde_json::from_value::<EntryId>(json!(null)).is_err());
         assert_eq!(serde_json::to_string(&EntryId::from(42)).unwrap(), "42");
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// A float converts only when finite and inside i128, and then to its
+    /// integer part exactly (no saturation).
+    #[kani::proof]
+    fn from_float_never_saturates() {
+        let v: f64 = kani::any();
+        if let Some(n) = from_float(v) {
+            assert!(v.is_finite());
+            // Strictly below 2^127: at 2^127 the cast would saturate.
+            assert!(v < i128::MAX as f64);
+            assert!(n as f64 == v.trunc());
+        }
+        kani::cover!(from_float(v).is_some());
+        kani::cover!(from_float(v).is_none());
     }
 }

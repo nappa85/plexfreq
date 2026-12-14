@@ -307,7 +307,7 @@ fn unavailable_or_empty_radio_keeps_existing_playback_and_can_retry_continuation
 
 #[test]
 fn radio_history_is_bounded_without_losing_current_track_or_order() {
-    let mut queue = plexfreq_core::queue::Queue::default();
+    let mut queue = plexfreq_core::queue::Queue::<Item>::default();
     let items = (0..200)
         .map(|i| serde_json::from_value(track(&i.to_string(), None)).unwrap())
         .collect();

@@ -256,3 +256,65 @@ mod tests {
         assert!(dirty.get());
     }
 }
+
+/// The Rust side of the libpulse callbacks, called directly (no libpulse), so
+/// Miri checks their pointer casts and Cell/RefCell use (tools/verify.sh).
+#[cfg(test)]
+mod callback_tests {
+    use super::*;
+
+    #[test]
+    fn a_change_sets_the_flag() {
+        let flag = Cell::new(false);
+        changed(
+            ptr::null_mut(),
+            0,
+            0,
+            ptr::from_ref(&flag).cast_mut().cast(),
+        );
+        assert!(flag.get());
+    }
+
+    #[test]
+    fn source_list_marks_the_end() {
+        // Built the way watch_recording builds it.
+        let data = RefCell::new(Recording::default());
+        let userdata = userdata(&data);
+        // SAFETY: zeroed C POD record; source_entry reads only the integer
+        // fields `index` and `monitor_of_sink`, so no pa_* call and no C
+        // string is reached on this path.
+        let mut info: pa::pa_source_info = unsafe { std::mem::zeroed() };
+        info.index = 3;
+        info.monitor_of_sink = pa::PA_INVALID_INDEX;
+        source(ptr::null_mut(), &info, 0, userdata);
+        {
+            let data = data.borrow();
+            assert_eq!(data.sources, 1);
+            assert!(data.microphones.contains(&3));
+        }
+        source(ptr::null_mut(), ptr::null(), 1, userdata);
+        assert!(data.borrow().sources_done);
+    }
+
+    #[test]
+    fn stream_list_records_uncorked_outputs_and_marks_the_end() {
+        let data = RefCell::new(Recording::default());
+        let userdata = userdata(&data);
+        // SAFETY: zeroed C POD record; stream_entry reads only the integer
+        // fields `corked` and `source`.
+        let mut info: pa::pa_source_output_info = unsafe { std::mem::zeroed() };
+        info.source = 7;
+        stream(ptr::null_mut(), &info, 0, userdata);
+        info.source = 8;
+        info.corked = 1;
+        stream(ptr::null_mut(), &info, 0, userdata);
+        {
+            let data = data.borrow();
+            assert_eq!(data.streams, 2);
+            assert!(data.outputs.contains(&7));
+            assert!(!data.outputs.contains(&8));
+        }
+        stream(ptr::null_mut(), ptr::null(), 1, userdata);
+        assert!(data.borrow().streams_done);
+    }
+}

@@ -69,15 +69,18 @@ pub fn decode(text: &str) -> Result<Vec<Line>> {
     Ok(lines)
 }
 
+/// Whole milliseconds of a non-negative float timestamp, with fractional
+/// milliseconds rounded like LRC timestamps. None when negative or not finite;
+/// the exclusive upper bound avoids saturating a float at 2^64 to a
+/// valid-looking timestamp.
+fn rounded_millis(milliseconds: f64) -> Option<u64> {
+    let rounded = milliseconds.round();
+    (milliseconds >= 0.0 && rounded.is_finite() && rounded < u64::MAX as f64)
+        .then_some(rounded as u64)
+}
+
 fn timestamp(value: &serde_json::Value) -> Option<u64> {
-    value.as_u64().or_else(|| {
-        let milliseconds = value.as_f64()?;
-        // Round fractional milliseconds like LRC timestamps. The exclusive upper
-        // bound avoids saturating a float at 2^64 to a valid-looking timestamp.
-        let rounded = milliseconds.round();
-        (milliseconds >= 0.0 && rounded.is_finite() && rounded < u64::MAX as f64)
-            .then_some(rounded as u64)
-    })
+    value.as_u64().or_else(|| rounded_millis(value.as_f64()?))
 }
 
 pub fn normalize_cached(lines: Vec<Line>) -> Result<Vec<Line>> {
@@ -95,6 +98,15 @@ pub fn normalize_cached(lines: Vec<Line>) -> Result<Vec<Line>> {
     } else {
         Ok(lines)
     }
+}
+
+/// Milliseconds of an LRC `[mm:ss.xx]` tag, or None outside 0 <= seconds < 60 and
+/// minutes <= 10000.
+fn lrc_millis(minutes: u64, seconds: f64) -> Option<u64> {
+    if !seconds.is_finite() || !(0.0..60.0).contains(&seconds) || minutes > 10000 {
+        return None;
+    }
+    Some(minutes * 60000 + (seconds * 1000.0).round() as u64)
 }
 
 pub fn parse(text: &str) -> Vec<Line> {
@@ -143,10 +155,10 @@ pub fn parse(text: &str) -> Vec<Line> {
             else {
                 break;
             };
-            if !seconds.is_finite() || !(0.0..60.0).contains(&seconds) || minutes > 10000 {
+            let Some(time) = lrc_millis(minutes, seconds) else {
                 break;
-            }
-            times.push(minutes * 60000 + (seconds * 1000.0).round() as u64);
+            };
+            times.push(time);
             rest = tag.1.trim_start();
         }
         if let Some(first) = times.first() {
@@ -220,5 +232,39 @@ mod tests {
         assert!(decode(r#"{"MediaContainer":{"Lyrics":[]}}"#)
             .unwrap()
             .is_empty());
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// A rounded timestamp is exactly the rounded float, never a saturated cast.
+    #[kani::proof]
+    fn rounded_millis_never_saturates() {
+        let milliseconds: f64 = kani::any();
+        if let Some(n) = rounded_millis(milliseconds) {
+            assert!(milliseconds >= 0.0);
+            // Strictly below 2^64: at 2^64 the cast would saturate.
+            assert!(milliseconds.round() < u64::MAX as f64);
+            assert!(n as f64 == milliseconds.round());
+        }
+        kani::cover!(rounded_millis(milliseconds).is_some());
+    }
+
+    /// LRC tag times never overflow, are at most 10001 minutes, and are refused
+    /// outside 0 <= seconds < 60 or above 10000 minutes.
+    #[kani::proof]
+    fn lrc_millis_is_bounded() {
+        let minutes: u64 = kani::any();
+        let seconds: f64 = kani::any();
+        let time = lrc_millis(minutes, seconds);
+        if let Some(time) = time {
+            assert!(time <= 10_000 * 60_000 + 60_000);
+        }
+        if minutes > 10_000 || !(0.0..60.0).contains(&seconds) {
+            assert!(time.is_none());
+        }
+        kani::cover!(time.is_some());
     }
 }

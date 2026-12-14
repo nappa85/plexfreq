@@ -76,8 +76,11 @@ impl<S> Tap<S> {
             let Some(next) = self.scan.next else {
                 return;
             };
-            let have = next + self.scan.header.len() as u64;
-            if offset + (bytes.len() as u64) <= have {
+            let Some(have) = next.checked_add(self.scan.header.len() as u64) else {
+                self.stop();
+                return;
+            };
+            if offset.saturating_add(bytes.len() as u64) <= have {
                 return;
             }
             if offset > have {
@@ -92,7 +95,11 @@ impl<S> Tap<S> {
             self.scan
                 .header
                 .extend_from_slice(&bytes[skip..skip + take]);
-            offset += (skip + take) as u64;
+            let Some(advanced) = offset.checked_add((skip + take) as u64) else {
+                self.stop();
+                return;
+            };
+            offset = advanced;
             bytes = &bytes[skip + take..];
             let header = &self.scan.header;
             if header.len() < 8 {
@@ -116,6 +123,11 @@ impl<S> Tap<S> {
             self.scan.first = false;
             if &kind == b"moov" {
                 if size > MAX_MOOV {
+                    self.stop();
+                    return;
+                }
+                // The copy branch computes `start + length`; it must fit.
+                if next.checked_add(size).is_none() {
                     self.stop();
                     return;
                 }
@@ -150,7 +162,7 @@ impl<S: io::Read> io::Read for Tap<S> {
     fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
         let count = self.inner.read(out)?;
         let offset = self.position;
-        self.position += count as u64;
+        self.position = self.position.saturating_add(count as u64);
         if self.scan.next.is_some() || self.scan.moov.is_some() {
             self.observe(offset, &out[..count]);
         }
@@ -199,10 +211,14 @@ fn child<'a>(data: &'a [u8], kind: &[u8; 4]) -> Option<&'a [u8]> {
         .map(|(_, payload)| payload)
 }
 fn be_u32(data: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(data.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_be_bytes(
+        data.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 fn be_u64(data: &[u8], at: usize) -> Option<u64> {
-    Some(u64::from_be_bytes(data.get(at..at + 8)?.try_into().ok()?))
+    Some(u64::from_be_bytes(
+        data.get(at..at.checked_add(8)?)?.try_into().ok()?,
+    ))
 }
 /// (timescale, duration) of an mvhd or mdhd full box.
 fn header_times(data: &[u8]) -> Option<(u32, u64)> {
@@ -285,7 +301,8 @@ pub(super) fn gapless(moov: &[u8], rate: u32) -> Option<Gapless> {
     // The edit duration uses the (often millisecond) movie timescale. The
     // media duration minus the delay is exact when it agrees within that
     // rounding; otherwise trust the edit.
-    let edit = (u128::from(segment) * u128::from(media_scale) / u128::from(movie_scale)) as u64;
+    let edit = (u128::from(segment) * u128::from(media_scale) / u128::from(movie_scale))
+        .min(u128::from(u64::MAX)) as u64;
     let tolerance = u64::from(media_scale / movie_scale.max(1)) + 2;
     let remaining = media_duration.saturating_sub(media_time);
     let valid = if segment == 0 || remaining.abs_diff(edit) <= tolerance {
@@ -397,5 +414,187 @@ mod tests {
         let (mut tap, captured) = Tap::new(std::io::Cursor::new(b"ID3\x04\0\0\0\0\0\0".to_vec()));
         tap.read_to_end(&mut Vec::new()).unwrap();
         assert!(captured.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn observe_near_the_end_of_the_offset_space_stops_without_overflow() {
+        let (mut tap, captured) = Tap::new(());
+        tap.scan.next = Some(u64::MAX - 2);
+        tap.observe(u64::MAX - 2, &[0, 0, 0, 16, b'm', b'o', b'o', b'v']);
+        tap.observe(u64::MAX, &[1]);
+        assert!(captured.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_header_buffered_at_the_end_of_the_offset_space_stops_the_scan() {
+        let (mut tap, captured) = Tap::new(());
+        tap.scan.next = Some(u64::MAX - 3);
+        tap.scan.header = vec![0; 7];
+        tap.observe(u64::MAX, &[1]);
+        assert!(tap.scan.next.is_none() && tap.scan.moov.is_none());
+        assert!(captured.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_moov_that_would_end_past_u64_is_not_copied() {
+        let (mut tap, captured) = Tap::new(());
+        tap.scan.next = Some(u64::MAX - 8);
+        tap.scan.first = false;
+        tap.observe(u64::MAX - 8, &[0, 0, 0, 16, b'm', b'o', b'o', b'v']);
+        assert!(tap.scan.next.is_none() && tap.scan.moov.is_none());
+        assert!(captured.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn an_edit_longer_than_u64_media_units_saturates_instead_of_wrapping() {
+        // 2^63 movie units at 1 Hz are 2^64 media units at 2 Hz: the edit no
+        // longer fits u64. It must not wrap to 0, which made the track empty;
+        // any value from the media duration up gives the same result here.
+        let mut hdlr = vec![0; 4];
+        hdlr.extend_from_slice(b"soun");
+        let mut mdia = mp4_box(b"mdhd", &full(0, &times(2, 2000)));
+        mdia.extend(mp4_box(b"hdlr", &full(0, &hdlr)));
+        let mut elst = 1u32.to_be_bytes().to_vec();
+        elst.extend_from_slice(&(1u64 << 63).to_be_bytes());
+        elst.extend_from_slice(&0i64.to_be_bytes());
+        elst.extend_from_slice(&[0, 1, 0, 0]);
+        let mut trak = mp4_box(b"edts", &mp4_box(b"elst", &full(1, &elst)));
+        trak.extend(mp4_box(b"mdia", &mdia));
+        let mut body = mp4_box(b"mvhd", &full(0, &times(1, 1000)));
+        body.extend(mp4_box(b"trak", &trak));
+        assert_eq!(
+            gapless(&mp4_box(b"moov", &body), 48000),
+            Some(Gapless {
+                delay: 0,
+                valid: Some(48_000_000)
+            })
+        );
+    }
+
+    #[test]
+    fn reading_at_the_end_of_the_offset_space_saturates_the_position() {
+        let (mut tap, _captured) = Tap::new(&[7u8][..]);
+        tap.position = u64::MAX;
+        tap.stop();
+        let mut byte = [0];
+        assert_eq!(tap.read(&mut byte).unwrap(), 1);
+        assert_eq!(tap.position, u64::MAX);
+    }
+
+    #[test]
+    fn be_reads_reject_an_offset_at_the_end_of_usize() {
+        assert_eq!(be_u32(&[0; 8], usize::MAX), None);
+        assert_eq!(be_u64(&[0; 8], usize::MAX - 3), None);
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// A tap scanning box headers, with 0..=15 buffered header bytes (any values).
+    fn scanning_tap() -> Tap<()> {
+        let (mut tap, _captured) = Tap::new(());
+        let header: [u8; 15] = kani::any();
+        let header_len: usize = kani::any();
+        kani::assume(header_len <= 15);
+        tap.scan.header = header[..header_len].to_vec();
+        tap.scan.first = kani::any();
+        tap.scan.next = if kani::any() { Some(kani::any()) } else { None };
+        tap
+    }
+
+    /// A tap copying moov. `observe` enters this state only when
+    /// `start + length` fits in u64 and `8 <= length <= MAX_MOOV` (a moov is
+    /// at least its header), and the copy is shorter than `length` while
+    /// copying.
+    fn copying_tap() -> Tap<()> {
+        let (mut tap, _captured) = Tap::new(());
+        let start: u64 = kani::any();
+        let length: u64 = kani::any();
+        let copied: usize = kani::any();
+        kani::assume((8..=MAX_MOOV).contains(&length));
+        kani::assume(start.checked_add(length).is_some());
+        // Any moov size; the copy so far is kept short to bound the proof.
+        kani::assume(copied <= 23 && (copied as u64) < length);
+        tap.copy = vec![0; copied];
+        tap.scan.moov = Some((start, length));
+        tap.scan.next = None;
+        tap
+    }
+
+    /// `observe` on any offset and up to `N` bytes, checked for overflow and
+    /// slicing; afterwards a copy in progress is shorter than the moov length.
+    fn observe_any_bytes<const N: usize>(mut tap: Tap<()>) -> (Tap<()>, bool) {
+        let captured = tap.captured.clone();
+        let data: [u8; N] = kani::any();
+        let n: usize = kani::any();
+        kani::assume(n <= N);
+        let offset: u64 = kani::any();
+        tap.observe(offset, &data[..n]);
+        if let Some((_, length)) = tap.scan.moov {
+            assert!((tap.copy.len() as u64) < length);
+        }
+        let done = crate::mutex_lock(&captured).is_some();
+        (tap, done)
+    }
+
+    /// Scanning: no overflow or slice panic from any header state and offset;
+    /// a copy in progress stays shorter than moov; moov can be entered and
+    /// captured.
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn observe_while_scanning_is_safe() {
+        let (tap, done) = observe_any_bytes::<8>(scanning_tap());
+        kani::cover!(tap.scan.moov.is_some());
+        kani::cover!(done);
+    }
+
+    /// Copying moov: no overflow or slice panic; the copy can complete or continue.
+    #[kani::proof]
+    #[kani::unwind(18)]
+    fn observe_while_copying_is_safe() {
+        let (tap, done) = observe_any_bytes::<8>(copying_tap());
+        kani::cover!(tap.scan.moov.is_some());
+        kani::cover!(done);
+    }
+
+    /// `boxes` never panics, yields payloads that lie inside the input, and stops.
+    #[kani::proof]
+    #[kani::unwind(20)]
+    fn boxes_stay_inside_the_input() {
+        let data: [u8; 18] = kani::any();
+        let n: usize = kani::any();
+        kani::assume(n <= 18);
+        let input = &data[..n];
+        let range = input.as_ptr_range();
+        for (_, payload) in boxes(input) {
+            let inner = payload.as_ptr_range();
+            assert!(range.start <= inner.start && inner.end <= range.end);
+        }
+    }
+
+    /// The big-endian readers never panic for any slice and offset.
+    #[kani::proof]
+    fn be_readers_are_total() {
+        let data: [u8; 10] = kani::any();
+        let n: usize = kani::any();
+        kani::assume(n <= 10);
+        let at: usize = kani::any();
+        let _ = be_u32(&data[..n], at);
+        let _ = be_u64(&data[..n], at);
+    }
+
+    /// `first_edit` never panics on a short edit list.
+    #[kani::proof]
+    #[kani::unwind(20)]
+    fn first_edit_is_total() {
+        // 28 bytes hold one version-1 entry, so both entry layouts parse.
+        let data: [u8; 28] = kani::any();
+        let n: usize = kani::any();
+        kani::assume(n <= 28);
+        let edit = first_edit(&data[..n]);
+        kani::cover!(edit.is_some() && data[0] == 0);
+        kani::cover!(edit.is_some() && data[0] == 1);
     }
 }

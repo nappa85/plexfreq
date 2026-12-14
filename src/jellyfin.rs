@@ -333,21 +333,47 @@ fn iso8601(seconds: u64) -> String {
 /// of years, not a range).
 const MAX_YEAR_SPAN: i32 = 200;
 
+/// The inclusive year range of a `Years` filter, or None without bounds. An open
+/// start is the 199 years before the end; an open end is next year (from
+/// `this_year`, called only for that case). Computed in i64 so no input
+/// overflows; a range that is reversed, longer than MAX_YEAR_SPAN or outside i32
+/// is an input error.
+fn year_span(
+    from: Option<i32>,
+    to: Option<i32>,
+    this_year: impl FnOnce() -> i64,
+) -> Result<Option<(i32, i32)>> {
+    let span = i64::from(MAX_YEAR_SPAN);
+    let (from, to) = match (from, to) {
+        (None, None) => return Ok(None),
+        (Some(from), Some(to)) => (i64::from(from), i64::from(to)),
+        (Some(from), None) => {
+            let from = i64::from(from);
+            (from, this_year().saturating_add(1).max(from))
+        }
+        (None, Some(to)) => {
+            let to = i64::from(to);
+            ((to - span + 1).max(1), to)
+        }
+    };
+    if from > to || to.saturating_sub(from) >= span {
+        return Err(Error::Input("Invalid music filter values"));
+    }
+    match (i32::try_from(from), i32::try_from(to)) {
+        (Ok(from), Ok(to)) => Ok(Some((from, to))),
+        _ => Err(Error::Input("Invalid music filter values")),
+    }
+}
+
 /// The comma-separated `Years` of a year range. An open start is the 199
 /// years before the end; an open end is next year.
 fn years(from: Option<i32>, to: Option<i32>) -> Result<Option<String>> {
-    let (from, to) = match (from, to) {
-        (None, None) => return Ok(None),
-        (Some(from), Some(to)) => (from, to),
-        (Some(from), None) => {
-            let now = civil_from_days((crate::unix_seconds() / 86_400) as i64).0 as i32;
-            (from, (now + 1).max(from))
-        }
-        (None, Some(to)) => ((to - MAX_YEAR_SPAN + 1).max(1), to),
+    let Some((from, to)) = year_span(from, to, || {
+        civil_from_days((crate::unix_seconds() / 86_400) as i64).0
+    })?
+    else {
+        return Ok(None);
     };
-    if from > to || to - from + 1 > MAX_YEAR_SPAN {
-        return Err(Error::Input("Invalid music filter values"));
-    }
     Ok(Some(
         (from..=to)
             .map(|year| year.to_string())
@@ -1510,3 +1536,52 @@ mod jellyfin_core_tests;
 mod jellyfin_fixture_tests;
 #[cfg(test)]
 mod jellyfin_tests;
+
+#[cfg(test)]
+mod device_name_tests {
+    use super::*;
+
+    /// The hostname read through libc fits its buffer and is printable.
+    #[test]
+    fn device_name_is_printable_ascii() {
+        let name = device_name();
+        assert!(name.chars().all(|c| c.is_ascii() && !c.is_ascii_control()));
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Any day count reachable from a u64 Unix time gives a valid calendar date.
+    #[kani::proof]
+    fn civil_from_days_gives_a_valid_date() {
+        let days: i64 = kani::any();
+        kani::assume(days >= 0 && days <= (u64::MAX / 86_400) as i64);
+        let (year, month, day) = civil_from_days(days);
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let month_days = match month {
+            2 if leap => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            _ => 31,
+        };
+        assert!((1..=12).contains(&month));
+        assert!((1..=month_days).contains(&day));
+    }
+
+    /// Every accepted year range is ordered and at most MAX_YEAR_SPAN long, for
+    /// any inputs and any clock.
+    #[kani::proof]
+    fn year_span_is_ordered_and_bounded() {
+        let from: Option<i32> = kani::any();
+        let to: Option<i32> = kani::any();
+        let this_year: i64 = kani::any();
+        let result = year_span(from, to, || this_year);
+        if let Ok(Some((first, last))) = result {
+            assert!(first <= last);
+            assert!(i64::from(last) - i64::from(first) < i64::from(MAX_YEAR_SPAN));
+        }
+        kani::cover!(matches!(result, Ok(Some(_))));
+    }
+}

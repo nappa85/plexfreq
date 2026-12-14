@@ -145,13 +145,17 @@ impl Processor {
         }
     }
 }
-pub fn amplitude(gain_db: f32) -> f32 {
-    let db = if gain_db.is_finite() {
+/// The gain `amplitude` applies, in dB: a finite gain clamped to -30..=20 dB;
+/// anything else is 0 dB.
+fn bounded_db(gain_db: f32) -> f32 {
+    if gain_db.is_finite() {
         gain_db.clamp(-30., 20.)
     } else {
         0.
-    };
-    10f32.powf(db / 20.)
+    }
+}
+pub fn amplitude(gain_db: f32) -> f32 {
+    10f32.powf(bounded_db(gain_db) / 20.)
 }
 /// Equal-power mixing preserves the exact overlap frame count and channel order.
 /// Buffers are stereo-interleaved pairs; only the shortest shared prefix is
@@ -261,5 +265,47 @@ mod tests {
         p.process(&mut pcm, 0., 1.);
         let peak = pcm[48000..].iter().fold(0f32, |a, b| a.max(b.abs()));
         assert!(peak > 0.09 && peak < 0.11);
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Whatever the slice lengths and frame counters, `crossfade` indexes only
+    /// within its three buffers.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn crossfade_stays_in_bounds() {
+        let old: [f32; 4] = kani::any();
+        let new: [f32; 4] = kani::any();
+        let mut out: [f32; 4] = kani::any();
+        let (a, b, c): (usize, usize, usize) = (kani::any(), kani::any(), kani::any());
+        kani::assume(a <= 4 && b <= 4 && c <= 4);
+        let start: usize = kani::any();
+        let total: usize = kani::any();
+        // The only caller (src/audio/mod.rs:1366-1392, the fade) starts `done`
+        // at 0 and advances it by at most the remaining frames, so it never
+        // passes `total`, a frame count of PCM held in memory (at most
+        // isize::MAX bytes of f32).
+        kani::assume(start <= total && total <= isize::MAX as usize / 4);
+        // The property is in-bounds indexing. Kani also reports NaN-producing
+        // float operations, which cannot panic; non-finite samples only make
+        // the mix non-finite, which `Processor::process` handles.
+        kani::assume(old.iter().chain(new.iter()).all(|s| s.is_finite()));
+        crossfade(&old[..a], &new[..b], &mut out[..c], start, total);
+    }
+
+    /// The dB value `amplitude` raises 10 to is always finite and within
+    /// -30..=20, whatever the stored gain (including NaN and infinities); the
+    /// resulting amplitude is then 10^(-1.5)..=10, finite.
+    #[kani::proof]
+    fn bounded_db_is_finite_and_in_range() {
+        let gain: f32 = kani::any();
+        let db = bounded_db(gain);
+        assert!(db.is_finite());
+        assert!((-30.0..=20.0).contains(&db));
+        kani::cover!(db == -30.0);
+        kani::cover!(db == 20.0);
     }
 }

@@ -32,9 +32,13 @@ const FOOTER: u8 = 0x10;
 /// is not an ID3v2.2–2.4 tag header (ID3v2 §3.1: version below 0xFF,
 /// synchsafe size bytes below 0x80).
 fn body_len(header: &[u8; 10]) -> Option<u64> {
-    let [b'I', b'D', b'3', major, revision, flags, size @ ..] = *header else {
+    if header[0] != b'I' || header[1] != b'D' || header[2] != b'3' {
         return None;
-    };
+    }
+    let major = header[3];
+    let revision = header[4];
+    let flags = header[5];
+    let size = [header[6], header[7], header[8], header[9]];
     if !(2..=4).contains(&major) || revision == 0xff || size.iter().any(|b| b & 0x80 != 0) {
         return None;
     }
@@ -138,5 +142,26 @@ mod tests {
         assert_eq!(body_len(&header(3, 0xff, 0, [0; 4])), None);
         assert_eq!(body_len(&header(3, 0, 0, [0, 0, 0x80, 0])), None);
         assert_eq!(body_len(b"ID4\x03\0\0\0\0\0\0"), None);
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// `body_len` accepts only ID3v2.2-2.4 headers with synchsafe size bytes, and
+    /// the length it returns is at most 2^28 - 1 plus a 10-byte footer.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn body_len_is_bounded_and_strict() {
+        let header: [u8; 10] = kani::any();
+        if let Some(len) = body_len(&header) {
+            assert!(&header[..3] == b"ID3");
+            assert!((2..=4).contains(&header[3]));
+            assert!(header[4] != 0xff);
+            assert!(header[6..].iter().all(|b| b & 0x80 == 0));
+            assert!(len < (1 << 28) + HEADER_LEN);
+        }
+        kani::cover!(body_len(&header) == Some((1 << 28) - 1 + HEADER_LEN));
     }
 }

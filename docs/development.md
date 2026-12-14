@@ -200,11 +200,18 @@ dispatch, with six independent jobs on Ubuntu 24.04:
 | `pulse` | `tools/pulse-test-server.sh` with the native daemon and `PLEXFREQ_REQUIRE_PULSE=1`, once with shared memory and once with `PLEXFREQ_PULSE_SHM=0` |
 | `qt` | Qt6 Release build with `BUILD_TESTING=ON` and `ctest` |
 | `qml` | Qt5 `qmllint` syntax check of all Silica, shared and desktop QML |
-| `i18n` | `tools/build-qm.sh --check`; `python3 -m unittest test_translations test_review_snapshot` |
+| `i18n` | `tools/build-qm.sh --check`; `python3 -m unittest test_translations test_review_snapshot test_kani_covers` |
 | `harbour` | `tools/build-sailfish.sh`, then `tools/check-harbour.sh` |
 
 CI does not exercise phone audio routing, hardware keys, Sailjail or a real Plex
 account.
+
+`.github/workflows/verify.yml` runs [Verification](#verification) on manual
+dispatch and from the release workflow, not on pushes: four Kani jobs
+(`parsers`, `audio`, `state`, `queue`, each with `KANI_JOBS=2` and
+`KANI_REQUIRE_COVERS=1` on a 4-vCPU, 16 GB runner) and one Miri job. GitHub's
+standard runners for public repositories have no minute limit and a 6 h job
+limit ([GitHub-hosted runners](https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners)).
 
 ### Harbour validation
 
@@ -216,6 +223,130 @@ Runs `mb2 check --suites harbour` in the SDK container on the RPM in
 `build/sailfish/RPMS`; run `tools/build-sailfish.sh` first. Harbour forbids,
 among others, linking GStreamer, which is why audio decoding is pure Rust and
 output uses libpulse only.
+
+## Verification
+
+```sh
+tools/verify.sh                 # Kani proofs, then Miri
+tools/verify.sh --kani-only [-- --harness PATH ...]
+tools/verify.sh --miri-only
+```
+
+Not part of `tools/check.sh`: the full run takes over an hour and much of the
+host's memory. CI runs it before every release (see [Release](#release)).
+
+### Kani
+
+[Kani](https://model-checking.github.io/kani/) is a bounded model checker for
+Rust: it translates each `#[kani::proof]` harness, with the crate code it reaches,
+into a CBMC program and runs the `cbmc` binary it ships, which checks every
+assertion, arithmetic overflow, bounds check and panic for all values of the
+harness's `kani::any()` inputs up to the stated bounds. Harnesses live in
+`#[cfg(kani)] mod proofs` blocks next to the code; normal builds, `cargo test`
+and Clippy never compile them, so only `tools/verify.sh` catches a broken
+harness.
+
+- Version 0.68.0 (with CBMC 6.11.0), checked by `verify.sh`. Install with
+  `cargo install --locked kani-verifier --version 0.68.0 && cargo kani setup`.
+- `verify.sh` passes `-Z stubbing` (randomness is replaced by nondeterministic
+  stubs: `queue::fresh_revision`, `queue::shuffle_order`) and
+  `-Z unstable-options --harness-timeout` (default 600 s, `KANI_HARNESS_TIMEOUT`).
+- `KANI_JOBS` (default 4) harnesses run at once; one CBMC process can need
+  several GB.
+- Kani reports success even when a `kani::cover!` cannot be satisfied, and a
+  harness whose assumptions contradict each other makes every cover unreachable.
+  `tools/kani-covers.awk` therefore fails the run unless every cover is
+  satisfied, and an unfiltered run (or one with `KANI_REQUIRE_COVERS=1`) must
+  report at least one cover summary (`tools/test_kani_covers.py`).
+- The build uses `target/kani`. `cargo kani` has no `--locked`; `verify.sh`
+  first runs `cargo metadata --locked`.
+
+Every non-test module, with what Kani proves (bounds are the input sizes each
+harness covers; "reachable" means built from the real initial state by real
+operations) or why nothing is proved there. "Out of budget" means the harness
+exceeded 600 s or the host's memory; unit and integration tests cover those
+cases. Symbolic strings through chained `str` operations, `HashMap`/`BTreeMap`/
+`BTreeSet` with symbolic keys, `Instant`, `serde_json::Value` and float
+intrinsics (`powf`, `sin`, `cos`) are all out of budget or not modelled usefully.
+
+| Module | Kani |
+|---|---|
+| `artwork.rs` | None: `id`/`parse` are string front ends (out of budget). `id` slices the namespace by bytes; the namespace is always a SHA-256 hex string. |
+| `audio/decode.rs` | `Timeline::frames`/`timestamp` never overflow their `i128` arithmetic (all values); `played_ms` never falls below the resume point (all values). Its monotonicity and agreement with the plain formula are unit-tested (two 128-bit divisions are out of budget). |
+| `audio/dsp.rs` | `crossfade` indexes only inside its buffers (≤ 4 samples each, `start_frame ≤ total_frames` as its only caller guarantees); the dB value `amplitude` raises 10 to is finite and in −30..=20 for any stored gain, NaN included. `Processor::process`, the EQ and `Config::validate` are float code (not modelled usefully). |
+| `audio/formats.rs` | None: a total match over codec names. |
+| `audio/http.rs` | An accepted `Content-Range` span has a representable end offset and byte count; `window_end` never wraps (all values). `content_range` itself is a string front end; `Source` read/seek use locks and condition variables (saturating arithmetic, unit-tested). |
+| `audio/id3.rs` | `body_len` accepts only ID3v2.2–2.4 headers with synchsafe sizes and returns at most 2^28 − 1 + footer (every header). |
+| `audio/mod.rs` | None: the audio actor (threads, channels, `Instant`); `normalization_gain` and `Gate::threshold` are plain matches; `ProgressDiagnostics` only decides when to log, over `Instant`. |
+| `audio/mp4.rs` | `Tap::observe` never overflows or slices out of range from any scanning state (0..15 buffered header bytes, any offset, ≤ 8 new bytes) or while copying `moov` (any length up to `MAX_MOOV`, ≤ 23 bytes copied so far), and a copy stays shorter than its `moov`; `boxes` yields payloads inside its input (≤ 18 bytes); `be_u32`/`be_u64` never panic (any slice ≤ 10 bytes, any offset); `first_edit` never panics (≤ 28 bytes, both entry versions). `header_times` and `child` are built only from those proved readers and `boxes`; `itunsmpb` and `gapless` parse strings and rationals (unit-tested). |
+| `audio/output.rs` | `PositionClock` never decreases and never passes the submitted frames, whatever the timing source reports (3 observations). |
+| `audio/pulse.rs` | None: libpulse FFI. `usec_to_frames` already saturates in `u128`; `bytes` takes constants. |
+| `audio/resample.rs` | None: rubato and float rounding (exact output length is unit-tested). |
+| `bluetooth.rs` | None: `PausePolicy` works on `BTreeSet<String>`. |
+| `cache.rs` | An accepted range fits its total; a validated limit fits in bytes (all values). `parse_range` is a string front end; the rest is filesystem and download I/O. |
+| `catalogue.rs` | None: `Index::search` works on `BTreeMap`/`BinaryHeap` of strings. |
+| `command.rs` | None: request parsing and routing over JSON (total matches). |
+| `daily.rs` | None: request orchestration over JSON; `DownloadKind` helpers are plain matches. |
+| `diagnostics.rs` | None: `redact` is a string front end; the rest is file-descriptor capture and log files. |
+| `discovery.rs` | None: request orchestration over JSON. |
+| `features.rs` | None: request orchestration over JSON; `album_type` is a plain match. |
+| `ffi.rs` | None: the C ABI (raw pointers, threads). |
+| `filters.rs` | None: request orchestration and `Music::validate` range checks. |
+| `health.rs` | None: `HashMap<String, Instant>`. |
+| `history.rs` | `qualifies` is monotonic in listened time, never true without a duration, always true from four minutes (all values). |
+| `jellyfin.rs` | `civil_from_days` gives a valid date (month, days per month, leap years) for every day count of a `u64` time; every accepted `Years` range is ordered and at most `MAX_YEAR_SPAN` long, for any inputs and clock. `iso8601`, `normalize_id` and the client are string and I/O code. |
+| `jellyfin/dto.rs` | `whole` converts exactly or refuses, never saturates (all values). |
+| `lib.rs` | None: `Core` orchestration (I/O, cache lookups). Its skip loops live in `Queue` (`skip_forward`/`skip_back`, proved there); `peek_skip` simulates them on a copy and also asks the cache whether the target is playable. |
+| `lyrics.rs` | `rounded_millis` converts exactly or refuses, never saturates; LRC tag times are at most 10001 minutes and refused out of range (all values). `parse` is a string front end; its offset is a `saturating_sub` + `max(0)` on those bounded times. |
+| `model.rs` | `from_float` converts exactly or refuses, never saturates (all values). The deserializers work on `serde_json::Value`. |
+| `offline.rs` | None: snapshot store (filesystem). |
+| `pagination.rs` | None: `page` is one expression whose `next > start` guard is its termination property. |
+| `plex.rs` | None: HTTP client; `valid_id` is a string check. |
+| `quality.rs` | None: `Config::validate` range checks and the codec fallback table. |
+| `queue.rs` | Each of `remove`, `replace`, `select`, `advance`, `previous`, `finish_at`, `set_repeat` keeps every reachable queue of 1–3 tracks valid; `insert` (at the end), `append` and `shuffle` do for one track; `skip_forward` stops on a playable track, at the end, or after a full round of skipped tracks; `skip_back` stops on a playable track when it succeeds, and otherwise on a skipped track at the first slot or after a full round; repeat-one keeps the track on an automatic advance. Reachable queues: `set_repeat`, `shuffle`, `replace` (any start), optional `select`, optional `finish_at`; tracks have any ids, skip sets any subset. On any corrupt persisted queue (0–3 tracks, order of 0–3 slots holding indices 0..5, any cursor and current) the reads and `previous` never panic, and with 0–1 order slots its presentation is valid. Persisted queues hold only tracks (`validate` on load rejects anything else). Out of budget: `insert` beyond one track (`Vec::splice`), `move_item` (`Vec::remove`/`Vec::insert` at a symbolic index), `trim_history` (`BTreeSet`), larger `append`/`shuffle`, presentation with 2+ slots. Proofs use a small entry type through `QueueEntry`; `Item` (which holds `serde_json::Value`) is out of budget. |
+| `radio.rs` | `Refill::pending` stays at most `MAX_PENDING` from any loaded state (owe, then 3 owe/pay). |
+| `refresh.rs` | None: `Scheduler` keeps `BTreeMap`/`BTreeSet` of group ids and runs a thread with channels; `due` combines a pending check, an attempt cooldown and a refresh interval over those maps with saturating subtractions. |
+| `rt.rs` | None: tokio runtime plumbing. |
+| `runtime.rs` | Restart attempts stay in `1..=RESTART_ATTEMPTS` (4 admissions, two tracks). The worker loop is threads and I/O; `restart_backoff` is a capped shift. |
+| `runtime/notifications.rs` | None: D-Bus worker; `safe_text` is a string filter. |
+| `runtime/platform.rs` | `mpris_micros` (every MPRIS microsecond conversion) is exact while it fits, never negative, monotonic (all values). The rest is zbus and D-Bus observers. |
+| `runtime/pulse.rs` | None: libpulse FFI; `volume_range` formats strings. |
+| `runtime/pulse/recording.rs` | None: libpulse FFI. |
+| `runtime/recovery.rs` | None: the recovery budget is tied to `Instant` and the worker. |
+| `runtime/stall.rs` | None: `stall_to_report`/`resumed_gap` are one comparison each. |
+| `server.rs` | None: the `MediaServer` boundary and Plex requests; `StreamPolicy::covers` compares parsed `Url`s. |
+| `store.rs` | `Model::apply` keeps the model invariant (cap, one index entry per record, increasing sequence numbers) under both eviction policies and refuses only under `Delivered`; `position` finds an applied identity (two applies from empty, cap 1–2). Proved through the `IdIndex` trait with a small map; the standard library map is trusted. Load/save are filesystem code. |
+
+### Miri
+
+[Miri](https://github.com/rust-lang/miri) interprets tests and reports undefined
+behaviour (invalid pointers, aliasing violations, uninitialised memory, leaks).
+It cannot call C libraries, so it covers the unsafe code whose tests stay in
+Rust:
+
+| Filter | Covers |
+|---|---|
+| `ffi::tests::owned_` | C-ABI string and box ownership without any thread (leak check on) |
+| `ffi::tests::boundary_` | The C ABI against a real `Core`; run with `-Zmiri-ignore-leaks` because Core's process-wide runtime thread is still running at exit |
+| `diagnostics::` | Redaction and file-descriptor capture; the subprocess test is ignored under Miri |
+| `ffi::tests::artwork_requests_` | Artwork request/cancel/release through the C ABI with a C callback answered once on the process-wide async runtime thread (use after free, double free, data races); with `-Zmiri-ignore-leaks` because that thread outlives the test, so leaks are not checked |
+| `jellyfin::device_name_tests::` | The `gethostname` buffer handling |
+| `audio::pulse::callback_tests::`, `runtime::pulse::callback_tests::`, `runtime::pulse::recording::callback_tests::` | The Rust side of the libpulse callbacks (userdata casts, `RefCell`/`Cell` use, C struct reads), called directly with zeroed C records |
+
+- Toolchain `nightly-2026-11-24` (`MIRI_TOOLCHAIN`) with the `miri` and `rust-src`
+  components; build in `target/miri`; `-Zmiri-disable-isolation` (tests use the
+  real filesystem in temporary directories); each run under
+  `tools/isolated-test.sh`.
+- Under `cfg(miri)` `lib::sync_dir` (directory fsync) is a no-op: Miri does not
+  support fsync on a directory handle.
+- Not covered:
+  - unsafe code that calls libpulse (stream and context setup, `state_callback`,
+    `property_equals`, the introspection operations), D-Bus or subprocesses;
+  - `pf_runtime_*` and `pf_new`'s worker (threads and D-Bus connections) beyond
+    the `boundary_` test, and `pf_log_*` (it redirects the process's standard
+    output and error, which would capture the test runner's own output);
+  - the remaining `libc` calls in `diagnostics.rs` (`dup2`/`poll` capture runs in
+    a subprocess test, which Miri cannot spawn).
 
 ## Testing guidelines
 
@@ -374,7 +505,8 @@ carries its own version.
 
 `.github/workflows/release.yml` runs on `v*` tags and manual dispatch:
 
-1. The full CI workflow.
+1. The full CI workflow and the verification workflow, in parallel; packaging
+   needs both.
 2. `build`: version check, `build-sailfish.sh`, `check-harbour.sh`,
    `build-device-tests.sh`, and an RPM version/`aarch64` check.
 3. `desktop`: Qt6 Release build without tests, then

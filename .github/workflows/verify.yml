@@ -1,0 +1,79 @@
+name: Verification
+
+# Kani proofs and Miri runs (tools/verify.sh). Slow, so not run per push: the
+# release workflow calls it before packaging, and it can be started by hand.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kani:
+    name: Kani (${{ matrix.shard.name }})
+    runs-on: ubuntu-24.04
+    # A standard runner has 4 vCPUs and 16 GB; a large harness can need several GB,
+    # so two run at a time. Shards keep each job well under the 6 h job limit.
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: parsers
+            harnesses: >-
+              --harness audio::http::proofs --harness audio::mp4::proofs
+              --harness audio::id3::proofs --harness cache::proofs
+              --harness lyrics::proofs --harness model::proofs
+              --harness jellyfin::proofs --harness jellyfin::dto::proofs
+          - name: audio
+            harnesses: >-
+              --harness audio::dsp::proofs --harness audio::decode::proofs
+              --harness audio::output::proofs
+          - name: state
+            harnesses: >-
+              --harness store::proofs --harness radio::proofs
+              --harness history::proofs --harness runtime::proofs
+              --harness runtime::platform::proofs
+          - name: queue
+            harnesses: --harness queue::proofs
+    steps:
+      - uses: actions/checkout@v7
+      # dtolnay/rust-toolchain branch 'stable'; a SHA ref needs an explicit toolchain input.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libpulse-dev
+      # Pinned release from crates.io (no third-party action to pin). Not cached:
+      # this workflow runs on release tags, whose caches later tags cannot restore.
+      - name: Install Kani 0.68.0
+        run: |
+          cargo install --locked kani-verifier --version 0.68.0
+          cargo kani setup
+      - name: Kani proofs
+        env:
+          KANI_JOBS: '2'
+          KANI_REQUIRE_COVERS: '1'
+        # Word splitting of the harness list is intended.
+        run: bash tools/verify.sh --kani-only -- ${{ matrix.shard.harnesses }}
+
+  miri:
+    name: Miri (unsafe code)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      # A dated nightly pins Miri; keep in step with MIRI_TOOLCHAIN in tools/verify.sh.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: nightly-2026-11-24
+          components: miri, rust-src
+      - name: Install native build and isolation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libpulse-dev dbus-daemon
+      - name: Miri
+        run: bash tools/verify.sh --miri-only

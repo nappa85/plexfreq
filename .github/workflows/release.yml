@@ -17,9 +17,13 @@ jobs:
     name: Quality gates before packaging
     uses: ./.github/workflows/ci.yml
 
+  verification:
+    name: Kani proofs and Miri before packaging
+    uses: ./.github/workflows/verify.yml
+
   build:
     name: Build Sailfish RPM and device fixture
-    needs: quality
+    needs: [quality, verification]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     outputs:
@@ -86,7 +90,7 @@ jobs:
 
   desktop:
     name: Build Linux amd64 desktop archive
-    needs: quality
+    needs: [quality, verification]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

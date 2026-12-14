@@ -419,3 +419,34 @@ impl Output {
         }
     }
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    fn no_event(_message: std::fmt::Arguments<'_>) {}
+
+    /// While the submitted frame count never decreases, the reported position
+    /// never decreases and never passes what was submitted, whatever the
+    /// timing source reports (including resets and missing values).
+    #[kani::proof]
+    #[kani::stub(crate::diagnostics::event, no_event)]
+    fn position_is_monotonic_and_bounded_by_submitted() {
+        let mut clock = PositionClock::default();
+        let mut submitted: u64 = 0;
+        let mut last: u64 = 0;
+        for _ in 0..3 {
+            let more: u64 = kani::any();
+            submitted = submitted.saturating_add(more);
+            let position = if kani::any() {
+                clock.settle(submitted);
+                clock.observe(None, submitted)
+            } else {
+                clock.observe(kani::any(), submitted)
+            };
+            assert!(position >= last);
+            assert!(position <= submitted);
+            last = position;
+        }
+    }
+}

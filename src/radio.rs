@@ -90,7 +90,7 @@ impl Refill {
         }
     }
     pub(crate) fn owe(&mut self) {
-        self.pending = (self.pending + 1).min(Self::MAX_PENDING);
+        self.pending = self.pending.saturating_add(1).min(Self::MAX_PENDING);
     }
     /// An append happened: it pays one owed refill.
     pub(crate) fn paid(&mut self) {
@@ -185,6 +185,17 @@ mod tests {
     }
 
     #[test]
+    fn owing_from_a_corrupt_pending_count_does_not_overflow() {
+        let mut refill = Refill {
+            pending: u8::MAX,
+            instance: 0,
+            version: 0,
+        };
+        refill.owe();
+        assert_eq!(refill.pending, Refill::MAX_PENDING);
+    }
+
+    #[test]
     fn advertised_station_shapes_preserve_query_and_reject_external_keys() {
         let base = Url::parse("https://music.example/").unwrap();
         let key = "/library/metadata/42/station/example?type=10";
@@ -221,6 +232,32 @@ mod tests {
                 ..Default::default()
             };
             assert_eq!(station_key(&item, &base).unwrap().as_deref(), Some(key));
+        }
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// From any loaded state, owing and paying keep `pending` at most
+    /// MAX_PENDING once owed, and never panic.
+    #[kani::proof]
+    fn refill_pending_stays_bounded() {
+        let mut refill = Refill {
+            pending: kani::any(),
+            instance: kani::any(),
+            version: kani::any(),
+        };
+        refill.owe();
+        assert!(refill.pending <= Refill::MAX_PENDING);
+        for _ in 0..3 {
+            if kani::any() {
+                refill.owe();
+            } else {
+                refill.paid();
+            }
+            assert!(refill.pending <= Refill::MAX_PENDING);
         }
     }
 }

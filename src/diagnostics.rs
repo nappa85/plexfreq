@@ -376,6 +376,7 @@ fn capture(mut reader: File, mut writer: DailyWriter, stop: Option<File>) {
 mod tests {
     use super::*;
     #[test]
+    #[cfg_attr(miri, ignore = "spawns a subprocess")]
     fn fd_capture_shutdown() {
         const ENV: &str = "PLEXFREQ_DIAGNOSTIC_CHILD_DIR";
         if let Some(directory) = std::env::var_os(ENV) {

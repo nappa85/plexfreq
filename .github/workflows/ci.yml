@@ -151,7 +151,7 @@ jobs:
       - run: bash tools/build-qm.sh --check
       - name: Translation extractor and gates, review snapshot exclusions
         working-directory: tools
-        run: python3 -m unittest test_translations test_review_snapshot
+        run: python3 -m unittest test_translations test_review_snapshot test_kani_covers
 
   harbour:
     name: Sailfish RPM build and Harbour validation (aarch64)

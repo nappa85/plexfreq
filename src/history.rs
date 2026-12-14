@@ -46,3 +46,22 @@ mod tests {
         assert!(!super::qualifies(0, 0));
     }
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Listening longer never disqualifies a play; nothing qualifies without a
+    /// duration; four minutes always qualify.
+    #[kani::proof]
+    fn qualifies_is_monotonic_in_listened_time() {
+        let (a, b, duration): (u64, u64, u64) = (kani::any(), kani::any(), kani::any());
+        if a <= b && qualifies(a, duration) {
+            assert!(qualifies(b, duration));
+        }
+        assert!(!qualifies(a, 0));
+        if duration > 0 {
+            assert!(qualifies(240_000, duration));
+        }
+    }
+}

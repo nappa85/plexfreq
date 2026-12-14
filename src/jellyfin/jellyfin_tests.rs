@@ -141,6 +141,27 @@ fn timestamps_and_year_ranges_are_expanded_exactly() {
 }
 
 #[test]
+fn year_span_rejects_ranges_that_overflow_i32() {
+    assert!(year_span(None, Some(i32::MIN), || 2026).is_err());
+    assert!(year_span(Some(i32::MIN), Some(i32::MAX), || 2026).is_err());
+    assert_eq!(
+        year_span(Some(i32::MAX), None, || 2026).unwrap(),
+        Some((i32::MAX, i32::MAX))
+    );
+    assert!(year_span(Some(i32::MAX - 1), None, || i64::MAX).is_err());
+    // Next year past i32::MAX: short enough, but not an i32 year.
+    assert!(year_span(Some(i32::MAX), None, || i64::from(i32::MAX)).is_err());
+    assert_eq!(
+        year_span(Some(2000), None, || 2026).unwrap(),
+        Some((2000, 2027))
+    );
+    assert_eq!(
+        year_span(None, Some(2026), || 0).unwrap(),
+        Some((1827, 2026))
+    );
+}
+
+#[test]
 fn only_the_known_credential_parameters_are_refused_in_keys() {
     let server = jellyfin();
     for key in [
