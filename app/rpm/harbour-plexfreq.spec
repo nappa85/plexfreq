@@ -1,5 +1,5 @@
 Name: harbour-plexfreq
-Version: 0.2.1
+Version: 0.2.2
 Release: 1
 Summary: Plex music player for Sailfish OS
 License: GPLv3+
@@ -34,6 +34,10 @@ strip --strip-unneeded harbour-plexfreq
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Mon Dec 14 2026 PlexFreq contributors - 0.2.2-1
+- Malformed server responses and media files (huge byte ranges, MP4 box sizes or edit lists) no longer crash playback or make a track play as empty
+- Seeking and track lengths reported to media controls no longer overflow on extreme values
+- A corrupt saved radio state no longer crashes the app
 * Mon Nov 30 2026 PlexFreq contributors - 0.2.1-1
 - MP3s with certain tags (UTF-16 text, or tags over 1 MB) no longer fail with "unsupported audio codec"
 - Updated dependencies
