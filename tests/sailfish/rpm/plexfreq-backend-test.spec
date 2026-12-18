@@ -1,5 +1,5 @@
 Name: plexfreq-backend-test
-Version: 0.2.2
+Version: 0.2.3
 Release: 1
 Summary: Local PlexFreq native audio integration fixture
 License: GPLv3+
@@ -33,6 +33,8 @@ strip --strip-unneeded plexfreq-backend-test
 %{_bindir}/%{name}
 
 %changelog
+* Fri Dec 18 2026 PlexFreq contributors - 0.2.3-1
+- Version aligned with the app
 * Mon Dec 14 2026 PlexFreq contributors - 0.2.2-1
 - Version aligned with the app
 * Mon Nov 30 2026 PlexFreq contributors - 0.2.1-1

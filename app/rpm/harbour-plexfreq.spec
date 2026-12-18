@@ -1,5 +1,5 @@
 Name: harbour-plexfreq
-Version: 0.2.2
+Version: 0.2.3
 Release: 1
 Summary: Plex music player for Sailfish OS
 License: GPLv3+
@@ -34,6 +34,10 @@ strip --strip-unneeded harbour-plexfreq
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 18 2026 PlexFreq contributors - 0.2.3-1
+- Pausing (including the automatic pause when a Bluetooth device disconnects) or reaching the end of the queue no longer keeps the phone awake with an active audio stream
+- Radio downloads now work with Jellyfin servers
+- Messages and settings no longer name Plex when another server is in use
 * Mon Dec 14 2026 PlexFreq contributors - 0.2.2-1
 - Malformed server responses and media files (huge byte ranges, MP4 box sizes or edit lists) no longer crash playback or make a track play as empty
 - Seeking and track lengths reported to media controls no longer overflow on extreme values
