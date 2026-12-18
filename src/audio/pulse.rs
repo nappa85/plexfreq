@@ -72,13 +72,32 @@ impl Drop for Proplist {
 pub(super) struct Connection {
     mainloop: *mut pa::pa_mainloop,
     context: *mut pa::pa_context,
+    /// Sink-input change notifications since the stream last took its own
+    /// (boxed: the context callback holds its address).
+    changes: Box<SinkInputChanges>,
+    /// The pending sink-input subscription request.
+    subscription: std::cell::Cell<*mut pa::pa_operation>,
+}
+/// Server change notifications (cork, mute, volume, move) per sink-input
+/// index, for the one context-wide subscription.
+#[derive(Default)]
+struct SinkInputChanges {
+    counts: RefCell<std::collections::BTreeMap<u32, u64>>,
+    /// The subscription could not be made.
+    failed: std::cell::Cell<bool>,
 }
 impl Drop for Connection {
     fn drop(&mut self) {
         // SAFETY: owned pointers (or null); streams hold an Rc and are
         // therefore already gone. Context is released before its mainloop.
         unsafe {
+            let subscription = self.subscription.get();
+            if !subscription.is_null() {
+                pa::pa_operation_cancel(subscription);
+                pa::pa_operation_unref(subscription);
+            }
             if !self.context.is_null() {
+                pa::pa_context_set_subscribe_callback(self.context, None, ptr::null_mut());
                 pa::pa_context_disconnect(self.context);
                 pa::pa_context_unref(self.context);
             }
@@ -93,6 +112,8 @@ impl Connection {
         let mut connection = Self {
             mainloop: ptr::null_mut(),
             context: ptr::null_mut(),
+            changes: Box::default(),
+            subscription: std::cell::Cell::new(ptr::null_mut()),
         };
         let properties = Proplist::new(&[
             ("application.name", "PlexFreq"),
@@ -139,7 +160,10 @@ impl Connection {
         let deadline = Instant::now() + SETUP;
         loop {
             match connection.state() {
-                pa::PA_CONTEXT_READY => return Ok(Rc::new(connection)),
+                pa::PA_CONTEXT_READY => {
+                    connection.subscribe();
+                    return Ok(Rc::new(connection));
+                }
                 pa::PA_CONTEXT_FAILED | pa::PA_CONTEXT_TERMINATED => {
                     return Err("connection denied/failed")
                 }
@@ -149,6 +173,44 @@ impl Connection {
                 }
             }
         }
+    }
+    /// Follow server changes of sink inputs: a session policy can (un)cork
+    /// one without a stream event, and a cork change posts a sink-input
+    /// change (PulseAudio 16.1 `src/pulsecore/sink-input.c`
+    /// `sink_input_set_state`). One subscription serves every stream of the
+    /// connection; each takes its own index's count.
+    fn subscribe(&self) {
+        #[cfg(test)]
+        if TEST_NO_SUBSCRIBE.load(std::sync::atomic::Ordering::Relaxed) {
+            self.changes.failed.set(true);
+            return;
+        }
+        let userdata = ptr::from_ref(&*self.changes).cast_mut().cast::<c_void>();
+        // SAFETY: live context; the boxed userdata outlives the callbacks
+        // (Drop cancels the operation and clears the callback first).
+        let operation = unsafe {
+            pa::pa_context_set_subscribe_callback(self.context, Some(subscribe_callback), userdata);
+            pa::pa_context_subscribe(
+                self.context,
+                pa::PA_SUBSCRIPTION_MASK_SINK_INPUT,
+                Some(subscribed_callback),
+                userdata,
+            )
+        };
+        self.subscription.set(operation);
+        if operation.is_null() {
+            self.changes.failed.set(true);
+        }
+    }
+    /// Change notifications for sink input `index` since the last call;
+    /// those of other inputs are dropped. A connection serves one stream at a
+    /// time (the engine drops its output before creating the next), so the
+    /// counts never belong to another of its streams.
+    fn take_changes(&self, index: u32) -> u64 {
+        let mut counts = self.changes.counts.borrow_mut();
+        let count = counts.remove(&index).unwrap_or(0);
+        counts.clear();
+        count
     }
     fn state(&self) -> pa::pa_context_state_t {
         // SAFETY: live context confined to this thread.
@@ -207,6 +269,18 @@ pub(super) struct Events {
     /// starts again): the server waits for `prebuf` before resuming.
     pub underrun: bool,
     pub drained: bool,
+    /// The server answered the drain without success (it will not ack it).
+    pub drain_failed: bool,
+    /// This stream's sink-input index (once the stream is ready).
+    pub index: Option<u32>,
+    /// Server change notifications for this stream's sink input (cork, mute,
+    /// volume, move): cumulative.
+    pub changes: u64,
+    /// The sink-input subscription could not be made.
+    pub subscribe_failed: bool,
+    /// The last `query_server_cork` lookup ended without the sink-input
+    /// record (it answered uncorked by default).
+    pub server_cork_unknown: bool,
     /// The answer to `Stream::query_server_cork`: Some(corked) once the
     /// server replied (a failed query answers uncorked).
     pub server_corked: Option<bool>,
@@ -226,6 +300,11 @@ extern "C" fn state_callback(stream: *mut pa::pa_stream, userdata: *mut c_void) 
     };
     if matches!(state, pa::PA_STREAM_FAILED | pa::PA_STREAM_TERMINATED) {
         events.borrow_mut().failed = true;
+    } else if state == pa::PA_STREAM_READY {
+        // The sink-input changes this stream follows (subscribed before
+        // connecting, so none after READY is missed).
+        // SAFETY: live stream during dispatch.
+        events.borrow_mut().index = Some(unsafe { pa::pa_stream_get_index(stream) });
     }
 }
 extern "C" fn event_callback(
@@ -278,17 +357,58 @@ extern "C" fn sink_input_callback(
         events.server_corked = Some(unsafe { (*info).corked } != 0);
     } else if eol < 0 && events.server_corked.is_none() {
         events.server_corked = Some(false);
+        events.server_cork_unknown = true;
+    }
+}
+extern "C" fn subscribe_callback(
+    _: *mut pa::pa_context,
+    event: pa::pa_subscription_event_type_t,
+    index: u32,
+    userdata: *mut c_void,
+) {
+    // SAFETY: the connection's boxed changes, alive until Connection::drop
+    // clears this callback.
+    let changes = unsafe { &*userdata.cast::<SinkInputChanges>() };
+    if event & pa::PA_SUBSCRIPTION_EVENT_FACILITY_MASK == pa::PA_SUBSCRIPTION_EVENT_SINK_INPUT
+        && event & pa::PA_SUBSCRIPTION_EVENT_TYPE_MASK == pa::PA_SUBSCRIPTION_EVENT_CHANGE
+    {
+        *changes.counts.borrow_mut().entry(index).or_default() += 1;
+    }
+}
+extern "C" fn subscribed_callback(_: *mut pa::pa_context, success: i32, userdata: *mut c_void) {
+    if success == 0 {
+        // SAFETY: as subscribe_callback; the operation is cancelled in Drop.
+        unsafe { &*userdata.cast::<SinkInputChanges>() }
+            .failed
+            .set(true);
     }
 }
 extern "C" fn drain_callback(_: *mut pa::pa_stream, success: i32, userdata: *mut c_void) {
+    // SAFETY: as state_callback; the drain operation is cancelled before
+    // the userdata is freed.
+    let mut events = unsafe { &*userdata.cast::<RefCell<Events>>() }.borrow_mut();
     if success != 0 {
-        // SAFETY: as state_callback; the drain operation is cancelled before
-        // the userdata is freed.
-        unsafe { &*userdata.cast::<RefCell<Events>>() }
-            .borrow_mut()
-            .drained = true;
+        events.drained = true;
+    } else {
+        events.drain_failed = true;
     }
 }
+
+/// Test hook: new connections make no sink-input subscription, as if it
+/// failed.
+#[cfg(test)]
+pub(super) static TEST_NO_SUBSCRIBE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+/// Test hook: drains are answered with failure at once, without reaching the
+/// server.
+#[cfg(test)]
+pub(super) static TEST_FAIL_DRAIN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+/// Test hook: drains are requested without a callback, as if the server
+/// never answered them.
+#[cfg(test)]
+pub(super) static TEST_LOSE_DRAIN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// One playback stream (float32 stereo at the engine rate). Created per
 /// load/seek, so its stream time starts at zero with the output's frames.
@@ -297,6 +417,8 @@ pub(super) struct Stream {
     drain: *mut pa::pa_operation,
     /// A pending `query_server_cork` sink-input lookup.
     query: *mut pa::pa_operation,
+    /// See `server_cork_unknown`.
+    cork_unknown: bool,
     events: Box<RefCell<Events>>,
     connection: Rc<Connection>,
 }
@@ -352,6 +474,7 @@ impl Stream {
             stream,
             drain: ptr::null_mut(),
             query: ptr::null_mut(),
+            cork_unknown: false,
             events: Box::new(RefCell::new(Events::default())),
             connection,
         };
@@ -410,6 +533,10 @@ impl Stream {
         if events.failed || !self.connection.ready() {
             return Err("stream failed");
         }
+        if let Some(index) = events.index {
+            events.changes += self.connection.take_changes(index);
+        }
+        events.subscribe_failed = self.connection.changes.failed.get();
         let facts = Events {
             failed: false,
             cork_requests: std::mem::take(&mut events.cork_requests),
@@ -418,8 +545,13 @@ impl Stream {
             underflows: events.underflows,
             underrun: events.underrun,
             drained: events.drained,
+            drain_failed: events.drain_failed,
+            index: events.index,
+            changes: events.changes,
+            subscribe_failed: events.subscribe_failed,
             // Read by `query_server_cork` only.
             server_corked: None,
+            server_cork_unknown: false,
             #[cfg(test)]
             records: events.records,
         };
@@ -463,7 +595,11 @@ impl Stream {
     pub fn trigger(&mut self) -> Result<(), &'static str> {
         // SAFETY: live stream; no callback/userdata, reference released at once.
         let operation = unsafe { pa::pa_stream_trigger(self.stream, None, ptr::null_mut()) };
-        self.events.borrow_mut().underrun = false;
+        // An empty underrun stream stays underrun: the server sends no new
+        // underflow for it.
+        if !self.empty() {
+            self.events.borrow_mut().underrun = false;
+        }
         if operation.is_null() {
             return Err("stream trigger failed");
         }
@@ -471,14 +607,40 @@ impl Stream {
         unsafe { pa::pa_operation_unref(operation) };
         Ok(())
     }
+    /// The server reported an underflow and has not started again.
+    pub fn underrun(&self) -> bool {
+        self.events.borrow().underrun
+    }
+    /// The stream's latency: what was written and not heard yet, sink
+    /// included (from the auto-updated timing info). None before the first
+    /// timing update, and when negative: an interpolated read position past
+    /// the write index says nothing about what the sink still holds.
+    pub fn latency(&self) -> Option<Duration> {
+        let mut usec: pa::pa_usec_t = 0;
+        let mut negative = 0;
+        // SAFETY: live stream and valid out-pointers.
+        let known =
+            unsafe { pa::pa_stream_get_latency(self.stream, &mut usec, &mut negative) } == 0;
+        (known && negative == 0).then(|| Duration::from_micros(usec))
+    }
     /// Play out everything queued (even below prebuf); `drained` follows.
     pub fn drain(&mut self) -> Result<(), &'static str> {
         if !self.drain.is_null() {
             return Ok(());
         }
+        #[cfg(test)]
+        if TEST_FAIL_DRAIN.load(std::sync::atomic::Ordering::Relaxed) {
+            self.events.borrow_mut().drain_failed = true;
+            return Ok(());
+        }
         let userdata = ptr::from_ref(&*self.events).cast_mut().cast::<c_void>();
+        #[cfg(test)]
+        let callback = (!TEST_LOSE_DRAIN.load(std::sync::atomic::Ordering::Relaxed))
+            .then_some(drain_callback as extern "C" fn(_, _, _));
+        #[cfg(not(test))]
+        let callback = Some(drain_callback as extern "C" fn(_, _, _));
         // SAFETY: live stream; the operation is kept and cancelled in Drop.
-        self.drain = unsafe { pa::pa_stream_drain(self.stream, Some(drain_callback), userdata) };
+        self.drain = unsafe { pa::pa_stream_drain(self.stream, callback, userdata) };
         if self.drain.is_null() {
             Err("stream drain failed")
         } else {
@@ -516,7 +678,7 @@ impl Stream {
         }
         // SAFETY: non-null pointer to the stream's current attributes.
         let target = unsafe { (*attr).tlength } as usize;
-        self.writable() >= target
+        target > 0 && self.writable() >= target
     }
     /// Whether the server holds this stream's sink input corked (a session
     /// policy can cork it without a `request-cork` event). Starts one
@@ -532,15 +694,16 @@ impl Stream {
             self.query = ptr::null_mut();
             // A lookup cancelled by a context failure also answers uncorked;
             // `service()` reports that failure first.
-            return Some(
-                self.events
-                    .borrow_mut()
-                    .server_corked
-                    .take()
-                    .unwrap_or(false),
-            );
+            let mut events = self.events.borrow_mut();
+            let answer = events.server_corked.take();
+            self.cork_unknown = answer.is_none() || events.server_cork_unknown;
+            return Some(answer.unwrap_or(false));
         }
-        self.events.borrow_mut().server_corked = None;
+        {
+            let mut events = self.events.borrow_mut();
+            events.server_corked = None;
+            events.server_cork_unknown = false;
+        }
         let userdata = ptr::from_ref(&*self.events).cast_mut().cast::<c_void>();
         // SAFETY: live stream and context; the operation is kept and
         // cancelled in Drop before the userdata box is freed.
@@ -553,7 +716,13 @@ impl Stream {
             )
         };
         // A query that cannot start answers uncorked.
+        self.cork_unknown = self.query.is_null();
         self.query.is_null().then_some(false)
+    }
+    /// The last `query_server_cork` answer was a default: its lookup could
+    /// not start or ended without the sink-input record.
+    pub fn server_cork_unknown(&self) -> bool {
+        self.cork_unknown
     }
     /// Cancel a pending `query_server_cork` and discard its answer.
     pub fn forget_server_cork(&mut self) {
@@ -749,8 +918,37 @@ mod callback_tests {
         let events = RefCell::new(Events::default());
         let userdata = userdata(&events);
         drain_callback(ptr::null_mut(), 0, userdata);
-        assert!(!events.borrow().drained);
+        assert!(!events.borrow().drained && events.borrow().drain_failed);
         drain_callback(ptr::null_mut(), 1, userdata);
         assert!(events.borrow().drained);
+    }
+
+    #[test]
+    fn subscription_counts_sink_input_changes_by_index() {
+        let changes = SinkInputChanges::default();
+        let userdata = ptr::from_ref(&changes).cast_mut().cast::<c_void>();
+        let change = pa::PA_SUBSCRIPTION_EVENT_SINK_INPUT | pa::PA_SUBSCRIPTION_EVENT_CHANGE;
+        subscribe_callback(ptr::null_mut(), change, 7, userdata);
+        subscribe_callback(ptr::null_mut(), change, 7, userdata);
+        subscribe_callback(ptr::null_mut(), change, 8, userdata);
+        // Not a change type, and not the sink-input facility.
+        subscribe_callback(
+            ptr::null_mut(),
+            pa::PA_SUBSCRIPTION_EVENT_SINK_INPUT,
+            7,
+            userdata,
+        );
+        subscribe_callback(
+            ptr::null_mut(),
+            pa::PA_SUBSCRIPTION_EVENT_CHANGE,
+            7,
+            userdata,
+        );
+        assert_eq!(
+            *changes.counts.borrow(),
+            std::collections::BTreeMap::from([(7, 2), (8, 1)])
+        );
+        subscribed_callback(ptr::null_mut(), 0, userdata);
+        assert!(changes.failed.get());
     }
 }

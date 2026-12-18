@@ -30,8 +30,8 @@
       <translation>Âm thanh tải xuống</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex chuyển mã khi không hỗ trợ codec</translation>
+      <source>Server codec fallback</source>
+      <translation>Máy chủ chuyển mã khi không hỗ trợ codec</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Dùng siêu dữ liệu độ lợi của Plex khi có. Các bài hát trong cùng album được chuyển tiếp liền mạch, không chuyển tiếp mượt.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Dùng siêu dữ liệu độ lợi của máy chủ khi có. Các bài hát trong cùng album được chuyển tiếp liền mạch, không chuyển tiếp mượt.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Âm thanh tải xuống</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex chuyển mã khi không hỗ trợ codec</translation>
+      <source>Server codec fallback</source>
+      <translation>Máy chủ chuyển mã khi không hỗ trợ codec</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Dùng siêu dữ liệu độ lợi của Plex khi có. Các bài hát trong cùng album được chuyển tiếp liền mạch, không chuyển tiếp mượt.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Dùng siêu dữ liệu độ lợi của máy chủ khi có. Các bài hát trong cùng album được chuyển tiếp liền mạch, không chuyển tiếp mượt.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Tải xuống bài hát</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex không cung cấp mô tả.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Máy chủ không cung cấp mô tả.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Hiện không có nghệ sĩ tương tự.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex không trả về nghệ sĩ tương tự nào.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Máy chủ không trả về nghệ sĩ tương tự nào.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Không có lời bài hát khi ngoại tuyến hoặc trên máy chủ này.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex không cung cấp lời bài hát.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Máy chủ không cung cấp lời bài hát.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Không có lời bài hát khi ngoại tuyến hoặc trên máy chủ này.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex không cung cấp lời bài hát.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Máy chủ không cung cấp lời bài hát.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Nội dung danh sách phát thông minh do bộ lọc Plex quản lý. Danh sách phát mới dùng bài hát/album đã chọn hoặc danh sách chờ.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Danh sách phát mới dùng bài hát/album đã chọn hoặc danh sách chờ.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Danh sách phát thông minh dùng bộ lọc Plex. Danh sách phát mới dùng bài hát/album đã chọn hoặc danh sách chờ.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Danh sách phát mới dùng bài hát/album đã chọn hoặc danh sách chờ.</translation>
     </message>
   </context>
   <context>

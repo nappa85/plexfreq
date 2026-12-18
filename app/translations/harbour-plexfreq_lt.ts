@@ -30,8 +30,8 @@
       <translation>Atsisiuntimų garsas</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex perkodavimas nepalaikomam kodekui</translation>
+      <source>Server codec fallback</source>
+      <translation>Serverio perkodavimas nepalaikomam kodekui</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Jei yra, naudoja Plex stiprinimo metaduomenis. To paties albumo takeliai grojami be pauzių ir be sklandaus perėjimo.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Jei yra, naudoja serverio stiprinimo metaduomenis. To paties albumo takeliai grojami be pauzių ir be sklandaus perėjimo.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Atsisiuntimų garsas</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex perkodavimas nepalaikomam kodekui</translation>
+      <source>Server codec fallback</source>
+      <translation>Serverio perkodavimas nepalaikomam kodekui</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Jei yra, naudoja Plex stiprinimo metaduomenis. To paties albumo takeliai grojami be pauzių ir be sklandaus perėjimo.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Jei yra, naudoja serverio stiprinimo metaduomenis. To paties albumo takeliai grojami be pauzių ir be sklandaus perėjimo.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Atsisiųsti takelius</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex nepateikė aprašymo.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Serveris nepateikė aprašymo.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Panašūs atlikėjai šiuo metu nepasiekiami.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex negrąžino panašių atlikėjų.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Serveris negrąžino panašių atlikėjų.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Dainų žodžiai nepasiekiami neprisijungus arba šiame serveryje.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nepateikė dainų žodžių.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveris nepateikė dainų žodžių.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Dainų žodžiai nepasiekiami neprisijungus arba šiame serveryje.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nepateikė dainų žodžių.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveris nepateikė dainų žodžių.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Išmaniųjų grojaraščių turinį tvarko Plex filtrai. Nauji grojaraščiai naudoja pasirinktus takelius/albumą arba eilę.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nauji grojaraščiai naudoja pasirinktus takelius/albumą arba eilę.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Išmanieji grojaraščiai naudoja Plex filtrus. Nauji grojaraščiai naudoja pasirinktus takelius/albumą arba eilę.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nauji grojaraščiai naudoja pasirinktus takelius/albumą arba eilę.</translation>
     </message>
   </context>
   <context>

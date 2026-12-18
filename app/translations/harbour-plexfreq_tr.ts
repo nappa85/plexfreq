@@ -30,8 +30,8 @@
       <translation>İndirme ses kalitesi</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex codec dönüştürme</translation>
+      <source>Server codec fallback</source>
+      <translation>Sunucuda codec dönüştürme</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Varsa Plex kazanç meta verilerini kullanır. Aynı albümdeki parçalar çapraz geçiş olmadan kesintisiz geçer.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Varsa sunucunun kazanç meta verilerini kullanır. Aynı albümdeki parçalar çapraz geçiş olmadan kesintisiz geçer.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>İndirme ses kalitesi</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex codec dönüştürme</translation>
+      <source>Server codec fallback</source>
+      <translation>Sunucuda codec dönüştürme</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Varsa Plex kazanç meta verilerini kullanır. Aynı albümdeki parçalar çapraz geçiş olmadan kesintisiz geçer.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Varsa sunucunun kazanç meta verilerini kullanır. Aynı albümdeki parçalar çapraz geçiş olmadan kesintisiz geçer.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Parçaları indir</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex bir açıklama sağlamadı.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Sunucu bir açıklama sağlamadı.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Benzer sanatçılar şu anda kullanılamıyor.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex benzer sanatçı döndürmedi.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Sunucu benzer sanatçı döndürmedi.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Şarkı sözleri çevrimdışıyken veya bu sunucuda kullanılamıyor.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex şarkı sözü sağlamadı.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Sunucu şarkı sözü sağlamadı.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Şarkı sözleri çevrimdışıyken veya bu sunucuda kullanılamıyor.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex şarkı sözü sağlamadı.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Sunucu şarkı sözü sağlamadı.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Akıllı çalma listelerinin içeriğini Plex filtreleri yönetir. Yeni çalma listeleri seçili parçaları/albümü veya sırayı kullanır.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Yeni çalma listeleri seçili parçaları/albümü veya sırayı kullanır.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Akıllı çalma listeleri Plex filtrelerini kullanır. Yeni çalma listeleri seçili parçaları/albümü veya sırayı kullanır.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Yeni çalma listeleri seçili parçaları/albümü veya sırayı kullanır.</translation>
     </message>
   </context>
   <context>

@@ -30,8 +30,8 @@
       <translation>ಡೌನ್‌ಲೋಡ್ ಆಡಿಯೋ</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex ಕೋಡೆಕ್ ಪರ್ಯಾಯ</translation>
+      <source>Server codec fallback</source>
+      <translation>ಸರ್ವರ್ ಕೋಡೆಕ್ ಪರ್ಯಾಯ</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>ಲಭ್ಯವಿದ್ದಾಗ Plex ಗೇನ್ ಮೆಟಾಡೇಟಾ ಬಳಸುತ್ತದೆ. ಒಂದೇ ಆಲ್ಬಮ್‌ನ ಟ್ರ್ಯಾಕ್‌ಗಳು ಕ್ರಾಸ್‌ಫೇಡ್ ಇಲ್ಲದೆ ಅಂತರರಹಿತವಾಗಿ ಬದಲಾಗುತ್ತವೆ.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>ಲಭ್ಯವಿದ್ದಾಗ ಸರ್ವರ್‌ನ ಗೇನ್ ಮೆಟಾಡೇಟಾ ಬಳಸುತ್ತದೆ. ಒಂದೇ ಆಲ್ಬಮ್‌ನ ಟ್ರ್ಯಾಕ್‌ಗಳು ಕ್ರಾಸ್‌ಫೇಡ್ ಇಲ್ಲದೆ ಅಂತರರಹಿತವಾಗಿ ಬದಲಾಗುತ್ತವೆ.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>ಡೌನ್‌ಲೋಡ್ ಆಡಿಯೋ</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex ಕೋಡೆಕ್ ಪರ್ಯಾಯ</translation>
+      <source>Server codec fallback</source>
+      <translation>ಸರ್ವರ್ ಕೋಡೆಕ್ ಪರ್ಯಾಯ</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>ಲಭ್ಯವಿದ್ದಾಗ Plex ಗೇನ್ ಮೆಟಾಡೇಟಾ ಬಳಸುತ್ತದೆ. ಒಂದೇ ಆಲ್ಬಮ್‌ನ ಟ್ರ್ಯಾಕ್‌ಗಳು ಕ್ರಾಸ್‌ಫೇಡ್ ಇಲ್ಲದೆ ಅಂತರರಹಿತವಾಗಿ ಬದಲಾಗುತ್ತವೆ.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>ಲಭ್ಯವಿದ್ದಾಗ ಸರ್ವರ್‌ನ ಗೇನ್ ಮೆಟಾಡೇಟಾ ಬಳಸುತ್ತದೆ. ಒಂದೇ ಆಲ್ಬಮ್‌ನ ಟ್ರ್ಯಾಕ್‌ಗಳು ಕ್ರಾಸ್‌ಫೇಡ್ ಇಲ್ಲದೆ ಅಂತರರಹಿತವಾಗಿ ಬದಲಾಗುತ್ತವೆ.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex ಯಾವುದೇ ವಿವರಣೆ ನೀಡಿಲ್ಲ.</translation>
+      <source>No description provided by the server.</source>
+      <translation>ಸರ್ವರ್ ಯಾವುದೇ ವಿವರಣೆ ನೀಡಿಲ್ಲ.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>ಹೋಲುವ ಕಲಾವಿದರು ಸದ್ಯ ಲಭ್ಯವಿಲ್ಲ.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex ಹೋಲುವ ಕಲಾವಿದರನ್ನು ಹಿಂತಿರುಗಿಸಿಲ್ಲ.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>ಸರ್ವರ್ ಹೋಲುವ ಕಲಾವಿದರನ್ನು ಹಿಂತಿರುಗಿಸಿಲ್ಲ.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಅಥವಾ ಈ ಸರ್ವರ್‌ನಲ್ಲಿ ಸಾಹಿತ್ಯ ಲಭ್ಯವಿಲ್ಲ.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ಸಾಹಿತ್ಯ ನೀಡಿಲ್ಲ.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>ಸರ್ವರ್ ಸಾಹಿತ್ಯ ನೀಡಿಲ್ಲ.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಅಥವಾ ಈ ಸರ್ವರ್‌ನಲ್ಲಿ ಸಾಹಿತ್ಯ ಲಭ್ಯವಿಲ್ಲ.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ಸಾಹಿತ್ಯ ನೀಡಿಲ್ಲ.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>ಸರ್ವರ್ ಸಾಹಿತ್ಯ ನೀಡಿಲ್ಲ.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>ಸ್ಮಾರ್ಟ್ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳ ವಿಷಯವನ್ನು Plex ಫಿಲ್ಟರ್‌ಗಳು ನಿರ್ವಹಿಸುತ್ತವೆ. ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಆಯ್ಕೆಮಾಡಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು/ಆಲ್ಬಮ್ ಅಥವಾ ಕ್ಯೂ ಅನ್ನು ಬಳಸುತ್ತವೆ.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಆಯ್ಕೆಮಾಡಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು/ಆಲ್ಬಮ್ ಅಥವಾ ಕ್ಯೂ ಅನ್ನು ಬಳಸುತ್ತವೆ.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>ಸ್ಮಾರ್ಟ್ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು Plex ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಆಯ್ಕೆಮಾಡಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು/ಆಲ್ಬಮ್ ಅಥವಾ ಕ್ಯೂ ಅನ್ನು ಬಳಸುತ್ತವೆ.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಆಯ್ಕೆಮಾಡಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು/ಆಲ್ಬಮ್ ಅಥವಾ ಕ್ಯೂ ಅನ್ನು ಬಳಸುತ್ತವೆ.</translation>
     </message>
   </context>
   <context>

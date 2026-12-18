@@ -551,6 +551,12 @@ the playlist entry"). Smart playlists do not exist.
 Jellyfin has no stations. Artist, album and track radio use `Source::Mix` (§4.4):
 a client-side radio that asks the InstantMix of the seed for a batch and, on each
 refill, appends the tracks not queued yet. A track radio starts with its seed.
+A timed radio download plans from the same mix: each round asks the seed's
+InstantMix and, when it brings nothing new, collected tracks as seeds with the
+playback rotation's rules (§3, Instant mix), for at most 20 rounds. Tracks
+without a duration are skipped, and the plan ends at the requested length or
+with what the mixes held; a connection or server failure that stops a round
+short fails the plan, so a refresh keeps the previous one.
 
 #### Gone detection
 
@@ -938,12 +944,46 @@ On Sailfish, mainvolume and stream-restore recognize `x-maemo`
 pulseaudio-modules-nemo `module-meego-mainvolume.c`). The user-session policy
 then owns volume keys and routing. The app writes no policy.
 
-Pause, a recording hold, the gates and a stuck output cork the stream; load,
-seek and stop disconnect it, discarding queued audio. A policy `request-cork`
-event clears play intent; `request-uncork` is ignored, because it is not
-permission to undo a user or disconnect pause. A stream failure (daemon restart)
-reports "Audio output is unavailable", and the next load reconnects. Volume is
-Rust DSP gain, not a stream volume.
+Pause, a recording hold, the gates, a stuck output and a natural end cork the
+stream; load, seek and stop disconnect it, discarding queued audio. The natural
+end's cork waits for what was written to be heard: a drain completes once the
+audio is mixed into the sink, and a cork rewinds what a rewinding sink has not
+played yet. The wait is the stream's latency (`pa_stream_get_latency`, sink
+included, at most 5 s) plus 250 ms, or 1 s when it is not known (before the
+first timing update, or negative). Play before then cancels the cork. A drained
+stream left uncorked keeps its sink out of `module-suspend-on-idle`, and on
+Sailfish `module-keepalive` requests an MCE CPU keepalive while any sink or
+non-monitor source is not suspended (sailfishos/pulseaudio-module-keepalive
+`src/module-keepalive.c`), so the phone would never sleep. A policy `request-cork` event clears play intent;
+`request-uncork` is ignored, because it is not permission to undo a user or
+disconnect pause.
+
+A session policy can also uncork a sink input on the server without any stream
+event. The engine's connection therefore subscribes once to sink-input changes,
+and each stream takes the count for its own index; a cork change posts one
+(PulseAudio 16.1 `src/pulsecore/sink-input.c` `sink_input_set_state`). While
+the output is corked, a change of its sink input (cork, mute, volume, move), a
+`request-uncork` and an underflow (the server playing it) look up the input's
+cork state, and the cork is sent again only when the server reports it uncorked
+or the lookup returns no record; at most once a second, which bounds a policy
+that answers each cork, and every 5 s after three lookups in a row returned no
+record. A reason seen in the same dispatch as a lookup's answer is looked up
+again, since that answer may predate it; earlier ones reach the connection
+before the reply. The app's own cork and volume or mute changes therefore
+send nothing. If the subscription fails, that is logged and the state is looked
+up every 5 s while corked. Audio still queued when the server uncorks the input
+(up to `tlength`) can play before the cork is restored.
+
+A track normally ends at the drain's success callback (`pa_stream_drain`). A
+drain the server answers with failure is logged, and any tail held below the
+prebuffer is started, at once or when the stream is next uncorked. Without a
+success the track ends once the stream has stayed uncorked, underrun (or its
+drain failed), empty on the server and on an unsuspended sink for 1 s after a
+failed drain, or 5 s without an answer, leaving room for an ack trailing a
+high-latency sink.
+
+A stream failure (daemon restart) reports "Audio output is unavailable", and the
+next load reconnects. Volume is Rust DSP gain, not a stream volume.
 
 **Stuck output.** PulseAudio's `module-suspend-on-idle` suspends a sink with no
 uncorked input and resumes it when one appears (PulseAudio 16

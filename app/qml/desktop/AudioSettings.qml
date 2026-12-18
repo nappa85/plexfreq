@@ -15,7 +15,7 @@ Dialog {
                 model:[0,64,96,128,160,192,256,320].map(function(kbps){return {value:kbps,text:music.qualityText(kbps)}})
                 currentIndex:count>0 ? indexOfValue(quality[settingKey] || 0) : -1;displayText:settingTitle+": "+music.qualityText(quality[settingKey]);onActivated:music.qualitySetting(settingKey,currentValue)}
         }
-        Switch {text:qsTr("Plex codec fallback");checked:quality.codecFallback!==false;onClicked:music.qualitySetting("codecFallback",checked)}
+        Switch {text:qsTr("Server codec fallback");checked:quality.codecFallback!==false;onClicked:music.qualitySetting("codecFallback",checked)}
         Label {Layout.fillWidth:true;text:qsTr("Quality changes apply to following tracks and downloads. Completed local audio is preferred.");wrapMode:Text.Wrap}
         Label {Layout.fillWidth:true;text:qsTr("Rust audio engine · gapless PCM output");wrapMode:Text.Wrap}
         ComboBox {Layout.fillWidth:true;textRole:"text";valueRole:"value"
@@ -25,7 +25,7 @@ Dialog {
         ComboBox {Layout.fillWidth:true;model:[qsTr("Track gain"),qsTr("Album gain"),qsTr("Automatic gain")];currentIndex:config.normalizationMode==="album" ? 1 : config.normalizationMode==="auto" ? 2 : 0;onActivated:music.audioSetting("normalizationMode",["track","album","auto"][currentIndex])}
         Label {text:qsTr("Headroom")+": "+qsTr("%1 dB").arg(config.headroomDb || 0)}
         Slider {Layout.fillWidth:true;from:0;to:12;stepSize:1;value:config.headroomDb || 0;onPressedChanged:if(!pressed)music.audioSetting("headroomDb",value)}
-        Label {Layout.fillWidth:true;text:qsTr("Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.");wrapMode:Text.Wrap}
+        Label {Layout.fillWidth:true;text:qsTr("Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.");wrapMode:Text.Wrap}
         Label {text:qsTr("Equalizer");font.pixelSize:20}
         Repeater {model:[31,62,125,250,500,1000,2000,4000,8000,16000]
             RowLayout {Layout.fillWidth:true

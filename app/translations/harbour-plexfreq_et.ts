@@ -30,8 +30,8 @@
       <translation>Allalaadimiste heli</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plexi teisendus toetamata koodekil</translation>
+      <source>Server codec fallback</source>
+      <translation>Serveri teisendus toetamata koodekil</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Kasutab võimalusel Plexi võimenduse metaandmeid. Sama albumi lood esitatakse katkematult ja ilma sujuva üleminekuta.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Kasutab võimalusel serveri võimenduse metaandmeid. Sama albumi lood esitatakse katkematult ja ilma sujuva üleminekuta.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Allalaadimiste heli</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plexi teisendus toetamata koodekil</translation>
+      <source>Server codec fallback</source>
+      <translation>Serveri teisendus toetamata koodekil</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Kasutab võimalusel Plexi võimenduse metaandmeid. Sama albumi lood esitatakse katkematult ja ilma sujuva üleminekuta.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Kasutab võimalusel serveri võimenduse metaandmeid. Sama albumi lood esitatakse katkematult ja ilma sujuva üleminekuta.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Laadi lood alla</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex ei andnud kirjeldust.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Server ei andnud kirjeldust.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Sarnased esitajad pole praegu saadaval.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex ei tagastanud sarnaseid esitajaid.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Server ei tagastanud sarnaseid esitajaid.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Laulusõnad pole võrguühenduseta või selles serveris saadaval.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ei andnud laulusõnu.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Server ei andnud laulusõnu.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Laulusõnad pole võrguühenduseta või selles serveris saadaval.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ei andnud laulusõnu.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Server ei andnud laulusõnu.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Nutikate esitusloendite sisu haldavad Plexi filtrid. Uued esitusloendid kasutavad valitud lugusid/albumit või järjekorda.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Uued esitusloendid kasutavad valitud lugusid/albumit või järjekorda.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Nutikad esitusloendid kasutavad Plexi filtreid. Uued esitusloendid kasutavad valitud lugusid/albumit või järjekorda.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Uued esitusloendid kasutavad valitud lugusid/albumit või järjekorda.</translation>
     </message>
   </context>
   <context>

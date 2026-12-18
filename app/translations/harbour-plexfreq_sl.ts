@@ -30,8 +30,8 @@
       <translation>Zvok za prenose</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Pretvorba Plex za nepodprte kodeke</translation>
+      <source>Server codec fallback</source>
+      <translation>Pretvorba na strežniku za nepodprte kodeke</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Uporablja metapodatke o ojačitvi Plex, kadar so na voljo. Skladbe istega albuma se predvajajo brez premorov in brez navzkrižnega prehoda.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Uporablja metapodatke o ojačitvi s strežnika, kadar so na voljo. Skladbe istega albuma se predvajajo brez premorov in brez navzkrižnega prehoda.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Zvok za prenose</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Pretvorba Plex za nepodprte kodeke</translation>
+      <source>Server codec fallback</source>
+      <translation>Pretvorba na strežniku za nepodprte kodeke</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Uporablja metapodatke o ojačitvi Plex, kadar so na voljo. Skladbe istega albuma se predvajajo brez premorov in brez navzkrižnega prehoda.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Uporablja metapodatke o ojačitvi s strežnika, kadar so na voljo. Skladbe istega albuma se predvajajo brez premorov in brez navzkrižnega prehoda.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Prenesi skladbe</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex ni posredoval opisa.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Strežnik ni posredoval opisa.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Podobni izvajalci trenutno niso na voljo.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex ni vrnil podobnih izvajalcev.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Strežnik ni vrnil podobnih izvajalcev.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Besedilo ni na voljo brez povezave ali na tem strežniku.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ni posredoval besedila.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Strežnik ni posredoval besedila.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Besedilo ni na voljo brez povezave ali na tem strežniku.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ni posredoval besedila.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Strežnik ni posredoval besedila.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Vsebino pametnih seznamov predvajanja upravljajo filtri Plex. Novi seznami predvajanja uporabijo izbrane skladbe/album ali čakalno vrsto.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Novi seznami predvajanja uporabijo izbrane skladbe/album ali čakalno vrsto.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Pametni seznami predvajanja uporabljajo filtre Plex. Novi seznami uporabijo izbrane skladbe/album ali čakalno vrsto.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Novi seznami predvajanja uporabijo izbrane skladbe/album ali čakalno vrsto.</translation>
     </message>
   </context>
   <context>

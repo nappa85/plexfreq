@@ -30,8 +30,8 @@
       <translation>Аудіо для завантажень</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Резервне перекодування Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Резервне перекодування на сервері</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Використовує метадані підсилення Plex, якщо вони є. Треки одного альбому відтворюються без пауз і без плавного переходу.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Використовує метадані підсилення сервера, якщо вони є. Треки одного альбому відтворюються без пауз і без плавного переходу.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Аудіо для завантажень</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Резервне перекодування Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Резервне перекодування на сервері</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Використовує метадані підсилення Plex, якщо вони є. Треки одного альбому відтворюються без пауз і без плавного переходу.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Використовує метадані підсилення сервера, якщо вони є. Треки одного альбому відтворюються без пауз і без плавного переходу.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Завантажити треки</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex не надав опису.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Сервер не надав опису.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Схожі виконавці зараз недоступні.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex не знайшов схожих виконавців.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Сервер не знайшов схожих виконавців.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Текст недоступний офлайн або на цьому сервері.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex не надав тексту пісні.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Сервер не надав тексту пісні.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Текст недоступний офлайн або на цьому сервері.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex не надав тексту пісні.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Сервер не надав тексту пісні.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Вмістом розумних плейлистів керують фільтри Plex. Нові плейлисти створюються з вибраних треків/альбому або черги.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Нові плейлисти створюються з вибраних треків/альбому або черги.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Розумні плейлисти використовують фільтри Plex. Нові плейлисти створюються з вибраних треків/альбому або черги.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Нові плейлисти створюються з вибраних треків/альбому або черги.</translation>
     </message>
   </context>
   <context>

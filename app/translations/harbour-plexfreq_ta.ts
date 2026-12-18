@@ -30,8 +30,8 @@
       <translation>பதிவிறக்க ஆடியோ</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex கோடெக் மாற்று</translation>
+      <source>Server codec fallback</source>
+      <translation>சர்வர் கோடெக் மாற்று</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>கிடைக்கும்போது Plex கெயின் மெட்டாடேட்டாவைப் பயன்படுத்துகிறது. ஒரே ஆல்பத்தின் பாடல்கள் கிராஸ்ஃபேடு இல்லாமல் இடைவெளியின்றி இயங்கும்.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>கிடைக்கும்போது சர்வரின் கெயின் மெட்டாடேட்டாவைப் பயன்படுத்துகிறது. ஒரே ஆல்பத்தின் பாடல்கள் கிராஸ்ஃபேடு இல்லாமல் இடைவெளியின்றி இயங்கும்.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>பதிவிறக்க ஆடியோ</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex கோடெக் மாற்று</translation>
+      <source>Server codec fallback</source>
+      <translation>சர்வர் கோடெக் மாற்று</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>கிடைக்கும்போது Plex கெயின் மெட்டாடேட்டாவைப் பயன்படுத்துகிறது. ஒரே ஆல்பத்தின் பாடல்கள் கிராஸ்ஃபேடு இல்லாமல் இடைவெளியின்றி இயங்கும்.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>கிடைக்கும்போது சர்வரின் கெயின் மெட்டாடேட்டாவைப் பயன்படுத்துகிறது. ஒரே ஆல்பத்தின் பாடல்கள் கிராஸ்ஃபேடு இல்லாமல் இடைவெளியின்றி இயங்கும்.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>பாடல்களைப் பதிவிறக்கு</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex விளக்கம் எதையும் வழங்கவில்லை.</translation>
+      <source>No description provided by the server.</source>
+      <translation>சர்வர் விளக்கம் எதையும் வழங்கவில்லை.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>ஒத்த கலைஞர்கள் இப்போது கிடைக்கவில்லை.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex ஒத்த கலைஞர்கள் எவரையும் வழங்கவில்லை.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>சர்வர் ஒத்த கலைஞர்கள் எவரையும் வழங்கவில்லை.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>ஆஃப்லைனிலோ இந்த சர்வரிலோ பாடல் வரிகள் கிடைக்கவில்லை.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex பாடல் வரிகளை வழங்கவில்லை.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>சர்வர் பாடல் வரிகளை வழங்கவில்லை.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>ஆஃப்லைனிலோ இந்த சர்வரிலோ பாடல் வரிகள் கிடைக்கவில்லை.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex பாடல் வரிகளை வழங்கவில்லை.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>சர்வர் பாடல் வரிகளை வழங்கவில்லை.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>ஸ்மார்ட் பிளேலிஸ்ட் உள்ளடக்கம் Plex வடிப்பான்களால் நிர்வகிக்கப்படுகிறது. புதிய பிளேலிஸ்ட்கள் தேர்ந்தெடுத்த பாடல்கள்/ஆல்பம் அல்லது வரிசையைப் பயன்படுத்துகின்றன.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>புதிய பிளேலிஸ்ட்கள் தேர்ந்தெடுத்த பாடல்கள்/ஆல்பம் அல்லது வரிசையைப் பயன்படுத்துகின்றன.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>ஸ்மார்ட் பிளேலிஸ்ட்கள் Plex வடிப்பான்களைப் பயன்படுத்துகின்றன. புதிய பிளேலிஸ்ட்கள் தேர்ந்தெடுத்த பாடல்கள்/ஆல்பம் அல்லது வரிசையைப் பயன்படுத்துகின்றன.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>புதிய பிளேலிஸ்ட்கள் தேர்ந்தெடுத்த பாடல்கள்/ஆல்பம் அல்லது வரிசையைப் பயன்படுத்துகின்றன.</translation>
     </message>
   </context>
   <context>

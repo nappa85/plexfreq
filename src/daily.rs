@@ -79,7 +79,7 @@ impl DownloadKind {
             Self::Station | Self::ArtistRadio | Self::AlbumRadio | Self::TrackRadio => 30..=480,
         }
     }
-    /// Seed metadata type of a sonic radio download.
+    /// Seed metadata type of a radio download (mix, station or sonic).
     pub fn radio_seed(self) -> Option<crate::model::ItemKind> {
         match self {
             Self::ArtistRadio => Some(crate::model::ItemKind::Artist),
@@ -460,34 +460,26 @@ impl Core {
     }
     fn radio_download_tracks(&self, seed: Item, minutes: u32) -> Result<Vec<Item>> {
         let base = self.base()?;
-        let mut tracks = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut duration = 0u64;
-        let mut add = |items: Vec<Item>| -> Result<bool> {
-            let before = tracks.len();
-            for mut item in items {
-                if item.kind != crate::model::ItemKind::Track || self.id(&item.rating_key).is_err()
-                {
-                    return Err(Error::ProtocolAt("radio download tracks"));
-                }
-                if seen.insert(item.rating_key.clone()) {
-                    if item.duration == 0 {
-                        return Err(Error::Input(
-                            "Track duration is needed for a timed download",
-                        ));
-                    }
-                    item.play_queue_item_id = None;
-                    duration = duration.saturating_add(item.duration);
-                    tracks.push(item);
-                    if duration >= u64::from(minutes) * 60000 || tracks.len() >= 1000 {
-                        break;
-                    }
-                }
-            }
-            Ok(tracks.len() > before
-                && duration < u64::from(minutes) * 60000
-                && tracks.len() < 1000)
+        // A mix radio (Jellyfin InstantMix), as playback starts one. A seed
+        // without a server identity (a station plan) has none.
+        let kind = match seed.kind {
+            crate::model::ItemKind::Artist => Some(crate::RadioKind::Artist),
+            crate::model::ItemKind::Album => Some(crate::RadioKind::Album),
+            crate::model::ItemKind::Track => Some(crate::RadioKind::Track),
+            _ => None,
         };
+        let mix = kind.and_then(|kind| {
+            let id = self.id(&seed.rating_key).ok()?;
+            Some((kind, self.backend.mix_query(id, kind, crate::MIX_BATCH)?))
+        });
+        if let Some((kind, mix)) = mix {
+            return self.mix_download_tracks(&seed, kind, &mix, Collector::new(minutes));
+        }
+        let mut collected = Collector::new(minutes);
+        let valid = |item: &Item| {
+            item.kind == crate::model::ItemKind::Track && self.id(&item.rating_key).is_ok()
+        };
+        let mut add = |items: Vec<Item>| collected.add(items, Some(&valid));
         if let Some(key) = radio::station_key(&seed, &base)? {
             self.check_planning()?;
             let mut page = self.backend.create_radio(&self.conn()?, &key)?;
@@ -539,10 +531,58 @@ impl Core {
                 seed = next;
             }
         }
-        if tracks.is_empty() {
-            return Err(Error::Input("Radio returned no playable tracks"));
+        drop(add);
+        collected.finish()
+    }
+    /// Plan a mix radio download as a mix radio plays: each round asks the
+    /// seed's mix and, when it brings nothing new, collected tracks as seeds
+    /// (newest first, each at most once, as [`crate::fetch_mix`] rotates).
+    /// Rounds go on while unasked seeds remain, up to 20.
+    fn mix_download_tracks(
+        &self,
+        seed: &Item,
+        kind: crate::RadioKind,
+        mix: &Query,
+        mut collected: Collector,
+    ) -> Result<Vec<Item>> {
+        let conn = self.conn()?;
+        // A track radio starts with its seed.
+        if kind == crate::RadioKind::Track {
+            collected.add(vec![seed.clone()], None)?;
         }
-        Ok(tracks)
+        let mut used = BTreeSet::from([seed.rating_key.clone()]);
+        for _ in 0..20 {
+            self.check_planning()?;
+            if collected.full() {
+                break;
+            }
+            let fallbacks =
+                self.mix_fallbacks(collected.tracks.iter().rev(), |key| used.contains(key));
+            let reply = crate::fetch_mix(&self.backend, &conn, mix, fallbacks, &collected.seen)?;
+            let asked = !reply.attempted.is_empty();
+            used.extend(reply.attempted);
+            // A scratch set: `unseen_mix` records what it lets through.
+            let items = self.unseen_mix(reply.container, &mut collected.seen.clone());
+            let known = collected.seen.len();
+            if collected.add(items, None)? {
+                continue;
+            }
+            if collected.full() {
+                break;
+            }
+            // A connection or server failure is not the end of the mix: fail,
+            // so a refreshed plan keeps its previous tracks.
+            if let Some(error) = reply.stopped {
+                return Err(error);
+            }
+            // Nothing new: the next round asks the next unasked seeds, or
+            // rotates past tracks without a duration (now seen). Without
+            // either, the mixes are spent.
+            if !asked && collected.seen.len() == known {
+                break;
+            }
+        }
+        collected.finish()
     }
     pub(crate) fn download_plan(
         &mut self,
@@ -987,6 +1027,63 @@ impl Core {
             .map(|i| self.display_item(i))
             .collect();
         Ok(json!({"items":items,"start":0,"next":0,"hasMore":false,"offline":offline}))
+    }
+}
+
+/// The tracks a timed radio download collects, until `minutes` or 1000.
+struct Collector {
+    tracks: Vec<Item>,
+    seen: BTreeSet<String>,
+    duration: u64,
+    target: u64,
+}
+impl Collector {
+    fn new(minutes: u32) -> Self {
+        Self {
+            tracks: Vec::new(),
+            seen: BTreeSet::new(),
+            duration: 0,
+            target: u64::from(minutes) * 60000,
+        }
+    }
+    fn full(&self) -> bool {
+        self.duration >= self.target || self.tracks.len() >= 1000
+    }
+    /// Add the unseen tracks of `items` until full; whether any was new and
+    /// there is room for more. With `strict`, a track it rejects fails the plan
+    /// as a protocol error, and an unseen track without a duration fails it;
+    /// otherwise such a track is skipped and counted as seen.
+    fn add(&mut self, items: Vec<Item>, strict: Option<&dyn Fn(&Item) -> bool>) -> Result<bool> {
+        let before = self.tracks.len();
+        for mut item in items {
+            if strict.is_some_and(|valid| !valid(&item)) {
+                return Err(Error::ProtocolAt("radio download tracks"));
+            }
+            if item.duration == 0 {
+                if strict.is_some() && !self.seen.contains(&item.rating_key) {
+                    return Err(Error::Input(
+                        "Track duration is needed for a timed download",
+                    ));
+                }
+                self.seen.insert(item.rating_key);
+                continue;
+            }
+            if self.seen.insert(item.rating_key.clone()) {
+                item.play_queue_item_id = None;
+                self.duration = self.duration.saturating_add(item.duration);
+                self.tracks.push(item);
+                if self.full() {
+                    break;
+                }
+            }
+        }
+        Ok(self.tracks.len() > before && !self.full())
+    }
+    fn finish(self) -> Result<Vec<Item>> {
+        if self.tracks.is_empty() {
+            return Err(Error::Input("Radio returned no playable tracks"));
+        }
+        Ok(self.tracks)
     }
 }
 

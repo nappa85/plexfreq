@@ -30,8 +30,8 @@
       <translation>Latausten ääni</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plexin varamuunnos</translation>
+      <source>Server codec fallback</source>
+      <translation>Palvelimen varamuunnos</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Käyttää Plexin vahvistusmetatietoja, kun ne ovat saatavilla. Saman albumin kappaleet toistetaan katkottomasti ilman ristihäivytystä.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Käyttää palvelimen vahvistusmetatietoja, kun ne ovat saatavilla. Saman albumin kappaleet toistetaan katkottomasti ilman ristihäivytystä.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Latausten ääni</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plexin varamuunnos</translation>
+      <source>Server codec fallback</source>
+      <translation>Palvelimen varamuunnos</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Käyttää Plexin vahvistusmetatietoja, kun ne ovat saatavilla. Saman albumin kappaleet toistetaan katkottomasti ilman ristihäivytystä.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Käyttää palvelimen vahvistusmetatietoja, kun ne ovat saatavilla. Saman albumin kappaleet toistetaan katkottomasti ilman ristihäivytystä.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Lataa kappaleet</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex ei tarjoa kuvausta.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Palvelin ei tarjoa kuvausta.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Samankaltaisia artisteja ei ole juuri nyt saatavilla.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex ei palauttanut samankaltaisia artisteja.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Palvelin ei palauttanut samankaltaisia artisteja.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Sanoitukset eivät ole saatavilla offline-tilassa tai tällä palvelimella.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ei tarjoa sanoituksia.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Palvelin ei tarjoa sanoituksia.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Sanoitukset eivät ole saatavilla offline-tilassa tai tällä palvelimella.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex ei tarjoa sanoituksia.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Palvelin ei tarjoa sanoituksia.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Älykkäiden soittolistojen sisältöä hallitsevat Plex-suodattimet. Uudet soittolistat käyttävät valittuja kappaleita/albumia tai jonoa.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Uudet soittolistat käyttävät valittuja kappaleita/albumia tai jonoa.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Älykkäät soittolistat käyttävät Plex-suodattimia. Uudet soittolistat käyttävät valittuja kappaleita/albumia tai jonoa.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Uudet soittolistat käyttävät valittuja kappaleita/albumia tai jonoa.</translation>
     </message>
   </context>
   <context>

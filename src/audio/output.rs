@@ -7,8 +7,37 @@ use crate::{Error, Result};
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
-    time::Instant,
+    time::{Duration, Instant},
 };
+
+/// How long a finishing stream stays run dry before it counts as ended
+/// without a drain ack: briefly once the server failed the drain (no ack
+/// follows), longer while an ack may still trail a high-latency sink.
+const DRAIN_FAILED_FALLBACK: Duration = Duration::from_secs(1);
+const DRAIN_UNANSWERED_FALLBACK: Duration = Duration::from_secs(5);
+/// The natural end's cork waits for the sink to play what the drain already
+/// mixed: the stream's latency plus a margin (bounded), or the fallback when
+/// the latency is not known.
+pub(super) const END_CORK_FALLBACK: Duration = Duration::from_secs(1);
+const END_CORK_MARGIN: Duration = Duration::from_millis(250);
+const END_CORK_MAX: Duration = Duration::from_secs(5);
+/// The cork guard sends at most one cork per interval.
+const GUARD_INTERVAL: Duration = Duration::from_secs(1);
+/// Consecutive lookups without a record after which the guard corks at the
+/// unsubscribed cadence.
+const GUARD_UNKNOWN_LIMIT: u32 = 3;
+/// Without the sink-input subscription the guard asks the server this
+/// often while corked.
+const CORK_UNSUBSCRIBED: Duration = Duration::from_secs(5);
+
+/// Why the cork guard asks the server.
+#[derive(Clone, Copy, Debug)]
+enum GuardReason {
+    Change,
+    UncorkRequest,
+    Underflow,
+    Unsubscribed,
+}
 
 /// Captured PCM is bounded (120 seconds of stereo) in long test sessions.
 const CAPTURE_LIMIT: usize = RATE as usize * 120 * CHANNELS;
@@ -17,6 +46,20 @@ const CAPTURE_LIMIT: usize = RATE as usize * 120 * CHANNELS;
 /// process (the server-backed tests serialize and compare before/after).
 #[cfg(test)]
 pub(super) static TEST_UNDERFLOWS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+/// Test hook: the next PulseAudio output service uncorks its stream on the
+/// server without the output knowing, as a session policy can.
+#[cfg(test)]
+pub(super) static TEST_SERVER_UNCORK: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+/// Test hook: corks the cork guard sent (the server-backed tests serialize
+/// and compare before/after).
+#[cfg(test)]
+pub(super) static TEST_GUARD_CORKS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+/// Test hook: cork-state lookups the cork guard completed.
+#[cfg(test)]
+pub(super) static TEST_GUARD_LOOKUPS: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
 /// Test hook: the next PulseAudio output service flushes its server queue.
 #[cfg(test)]
@@ -83,6 +126,20 @@ pub(super) struct Output {
     pub position_clock: PositionClock,
     corked: bool,
     finishing: bool,
+    /// Since when a finishing stream has sat uncorked, underrun and empty
+    /// without a drain ack.
+    dry_since: Option<Instant>,
+    /// A deferred cork (`cork_after`) is due at this time.
+    cork_at: Option<Instant>,
+    /// Why the cork guard owes the server a cork-state lookup, if it does.
+    guard_due: Option<GuardReason>,
+    /// When the cork guard last asked the server, and last corked.
+    guard_checked: Instant,
+    guard_corked_at: Option<Instant>,
+    /// Consecutive lookups that returned no record.
+    guard_unknown: u32,
+    /// Guard corks (for rate-limited logging).
+    guard_corks: u64,
     backend: Backend,
     /// Test hook: policy requests injected into simulated sinks.
     #[cfg(test)]
@@ -143,6 +200,13 @@ impl Output {
             position_clock: PositionClock::default(),
             corked: true,
             finishing: false,
+            dry_since: None,
+            cork_at: None,
+            guard_due: None,
+            guard_checked: Instant::now(),
+            guard_corked_at: None,
+            guard_unknown: 0,
+            guard_corks: 0,
             backend,
             #[cfg(test)]
             injected: pulse::Events::default(),
@@ -168,8 +232,13 @@ impl Output {
         }
         if let Backend::Pulse { stream, events } = &mut self.backend {
             #[cfg(test)]
-            if TEST_FLUSH.swap(false, std::sync::atomic::Ordering::Relaxed) {
-                stream.flush();
+            {
+                if TEST_FLUSH.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    stream.flush();
+                }
+                if TEST_SERVER_UNCORK.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    stream.cork(false).expect("test uncork");
+                }
             }
             let facts = stream.service().map_err(|reason| {
                 eprintln!("PlexFreq audio output error: {reason}");
@@ -189,12 +258,24 @@ impl Output {
                     stream.writable()
                 ));
             }
+            if facts.subscribe_failed && !events.subscribe_failed {
+                crate::diagnostics::event(format_args!(
+                    "output sink-input subscription failed; checking the cork every {} s while \
+                     corked",
+                    CORK_UNSUBSCRIBED.as_secs()
+                ));
+            }
             cork_requests += facts.cork_requests;
             uncork_requests += facts.uncork_requests;
-            if facts.drained && self.finishing {
-                self.eof = true;
+            let previous = std::mem::replace(events, facts);
+            if facts.drain_failed && !previous.drain_failed {
+                crate::diagnostics::event(format_args!("output drain failed"));
+                // The failure's own (shorter) window starts now.
+                self.dry_since = None;
+                self.start_failed_drain_tail();
             }
-            *events = facts;
+            self.end_without_drain_ack(&facts);
+            self.guard_cork(&facts, &previous);
         }
         if uncork_requests > 0 {
             crate::diagnostics::event(format_args!("output policy requested uncork (ignored)"));
@@ -207,8 +288,178 @@ impl Output {
         if self.finishing && !matches!(self.backend, Backend::Pulse { .. }) {
             self.eof = self.consumed() >= self.frames;
         }
+        self.deferred_cork();
         Ok(())
     }
+    /// A failed drain no longer lifts the prebuffer: start a tail queued
+    /// below it, so the stream can run dry (now, or when it is uncorked).
+    fn start_failed_drain_tail(&mut self) {
+        if let Backend::Pulse { stream, events } = &mut self.backend {
+            if !self.corked && self.finishing && events.drain_failed && !stream.empty() {
+                if let Err(reason) = stream.trigger() {
+                    crate::diagnostics::event(format_args!("output trigger failed: {reason}"));
+                }
+                events.underrun = stream.underrun();
+            }
+        }
+    }
+    /// A drain the server failed or never acked would otherwise hold the
+    /// ended stream uncorked forever: a stream that ran dry and stays empty
+    /// has played everything it was given. A suspended sink is left to the
+    /// stuck watch.
+    fn end_without_drain_ack(&mut self, facts: &pulse::Events) {
+        let Backend::Pulse { stream, .. } = &self.backend else {
+            return;
+        };
+        if !self.finishing || self.eof {
+            return;
+        }
+        if facts.drained {
+            self.eof = true;
+            return;
+        }
+        // After a failed drain the server may have underrun before a trigger,
+        // and sends no new underflow.
+        let dry = !self.corked
+            && !facts.running
+            && (facts.underrun || facts.drain_failed)
+            && !stream.suspended()
+            && stream.empty();
+        let now = Instant::now();
+        let since = if dry {
+            *self.dry_since.get_or_insert(now)
+        } else {
+            self.dry_since = None;
+            now
+        };
+        let fallback = if facts.drain_failed {
+            DRAIN_FAILED_FALLBACK
+        } else {
+            DRAIN_UNANSWERED_FALLBACK
+        };
+        if now.duration_since(since) >= fallback {
+            crate::diagnostics::event(format_args!(
+                "output ended after running dry without a drain ack drain_failed={}",
+                facts.drain_failed
+            ));
+            self.eof = true;
+        }
+    }
+    /// A session policy can uncork the input on the server without a stream
+    /// event, and an uncork is never permission to undo a pause: an uncorked
+    /// empty input keeps its sink and the CPU awake. While corked, a change
+    /// of the input (cork, mute, volume, move), a policy uncork request or
+    /// an underflow asks the server for the input's cork state, and the
+    /// cork is sent again when it is not held, or not known; at most once a
+    /// second, which bounds a policy that answers each cork. Without the
+    /// subscription the state is asked every 5 s.
+    fn guard_cork(&mut self, facts: &pulse::Events, previous: &pulse::Events) {
+        if !self.corked {
+            return;
+        }
+        let reason = if facts.underflows != previous.underflows {
+            Some(GuardReason::Underflow)
+        } else if facts.uncork_requests > 0 {
+            Some(GuardReason::UncorkRequest)
+        } else if facts.changes != previous.changes {
+            Some(GuardReason::Change)
+        } else if facts.subscribe_failed && self.guard_checked.elapsed() >= CORK_UNSUBSCRIBED {
+            Some(GuardReason::Unsubscribed)
+        } else {
+            None
+        };
+        // A reason seen in the same dispatch as a pending lookup's answer may
+        // postdate it, so that answer does not settle it; an earlier one
+        // reached the connection before the reply and is settled by it. The
+        // periodic check is no new fact.
+        let again = matches!(reason, Some(r) if !matches!(r, GuardReason::Unsubscribed))
+            && self.guard_due.is_some();
+        if let Some(reason) = reason {
+            self.guard_due.get_or_insert(reason);
+        }
+        let Some(reason) = self.guard_due else {
+            return;
+        };
+        let now = Instant::now();
+        // Lookups that keep returning no record fall back to the slower
+        // cadence, so a cork they cannot confirm is not sent every second.
+        let interval = if self.guard_unknown >= GUARD_UNKNOWN_LIMIT {
+            CORK_UNSUBSCRIBED
+        } else {
+            GUARD_INTERVAL
+        };
+        if self
+            .guard_corked_at
+            .is_some_and(|at| now.duration_since(at) < interval)
+        {
+            return;
+        }
+        let Backend::Pulse { stream, .. } = &mut self.backend else {
+            return;
+        };
+        let Some(corked) = stream.query_server_cork() else {
+            return;
+        };
+        #[cfg(test)]
+        TEST_GUARD_LOOKUPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.guard_checked = now;
+        let unknown = stream.server_cork_unknown();
+        self.guard_unknown = if unknown { self.guard_unknown + 1 } else { 0 };
+        if corked && !unknown {
+            if !again {
+                self.guard_due = None;
+            }
+            return;
+        }
+        self.guard_due = None;
+        self.guard_corked_at = Some(now);
+        self.guard_corks += 1;
+        #[cfg(test)]
+        TEST_GUARD_CORKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        // The first and then one in 60 of a policy that keeps uncorking.
+        if self.guard_corks % 60 == 1 {
+            crate::diagnostics::event(format_args!(
+                "output corked again while paused reason={reason:?} server={} count={}",
+                if unknown { "unknown" } else { "uncorked" },
+                self.guard_corks
+            ));
+        }
+        // A failed request is sent again at the next reason; a dead stream
+        // fails the next service.
+        if let Err(reason) = stream.cork(true) {
+            crate::diagnostics::event(format_args!("output cork assert failed: {reason}"));
+        }
+    }
+    /// A natural end's cork, once the sink played what the drain mixed.
+    fn deferred_cork(&mut self) {
+        if self.cork_at.is_some_and(|at| Instant::now() >= at) {
+            self.cork_at = None;
+            // The track already ended: a dead stream fails the next service
+            // or load rather than this deferred cork.
+            if self.set_playing(false).is_err() {
+                crate::diagnostics::event(format_args!("output deferred cork failed"));
+            }
+        }
+    }
+    /// Cork once what was written has been heard: after the stream's
+    /// latency (sink included) and a margin, or [`END_CORK_FALLBACK`] when
+    /// it is not known. A cork rewinds what a rewinding sink has not played.
+    /// Play before then keeps playing.
+    pub fn cork_after_playout(&mut self) {
+        if self.corked {
+            return;
+        }
+        let delay = match &self.backend {
+            Backend::Pulse { stream, .. } => {
+                stream.latency().map_or(END_CORK_FALLBACK, |latency| {
+                    latency.min(END_CORK_MAX) + END_CORK_MARGIN
+                })
+            }
+            _ => END_CORK_FALLBACK,
+        };
+        self.cork_at = Some(Instant::now() + delay);
+    }
+
     pub fn push(&mut self, pcm: &[f32]) -> Result<()> {
         let frames = (pcm.len() / CHANNELS) as u64;
         let corked = self.corked;
@@ -238,13 +489,15 @@ impl Output {
     }
     /// Uncork (play) or cork (pause) the stream; queued audio is retained.
     pub fn set_playing(&mut self, playing: bool) -> Result<()> {
+        if playing {
+            // Play within a deferred cork's window keeps playing.
+            self.cork_at = None;
+        }
         if self.corked != playing {
             return Ok(());
         }
         // Account fake playback up to the transition.
         self.consumed();
-        self.corked = !playing;
-        crate::diagnostics::event(format_args!("output corked={}", self.corked));
         match &mut self.backend {
             Backend::Pulse { stream, .. } => stream
                 .cork(!playing)
@@ -265,6 +518,21 @@ impl Output {
                 }
             }
         }
+        // Only once the request was issued: a failed one leaves `corked`
+        // truthful.
+        self.corked = !playing;
+        self.cork_at = None;
+        self.guard_due = None;
+        self.guard_unknown = 0;
+        // The cork state lookup belongs to the guard while corked and to the
+        // stuck watch while playing: a pending one answers the old phase.
+        if let Backend::Pulse { stream, .. } = &mut self.backend {
+            stream.forget_server_cork();
+        }
+        if playing {
+            self.start_failed_drain_tail();
+        }
+        crate::diagnostics::event(format_args!("output corked={}", self.corked));
         Ok(())
     }
     /// No more PCM follows: play out the queue, then report `eof`.
@@ -412,10 +680,10 @@ impl Output {
     /// is logged rather than reported.
     pub fn trigger(&mut self) {
         if let Backend::Pulse { stream, events } = &mut self.backend {
-            events.underrun = false;
             if let Err(reason) = stream.trigger() {
                 crate::diagnostics::event(format_args!("output trigger failed: {reason}"));
             }
+            events.underrun = stream.underrun();
         }
     }
 }
@@ -448,5 +716,27 @@ mod proofs {
             assert!(position <= submitted);
             last = position;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Play within a deferred cork's window cancels it even when the stream
+    /// is already uncorked (no transition).
+    #[test]
+    fn play_cancels_a_pending_deferred_cork_without_a_transition() {
+        let mut desired = true;
+        let mut out = Output::new(Sink::Fake, Arc::new(Mutex::new(Vec::new())), &mut None).unwrap();
+        out.set_playing(true).unwrap();
+        out.cork_at = Some(Instant::now() + Duration::from_millis(1));
+        out.set_playing(true).unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+        out.service(&mut desired).unwrap();
+        assert!(
+            !out.corked(),
+            "Play within the window must cancel the deferred cork"
+        );
     }
 }

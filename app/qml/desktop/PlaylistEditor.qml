@@ -17,6 +17,6 @@ Dialog {
     contentItem:ColumnLayout {
         TextField {id:name;Layout.fillWidth:true;visible:music.editorAction!=="add";placeholderText:qsTr("Playlist name");onTextChanged:dialog.validate()}
         ComboBox {id:choices;Layout.fillWidth:true;visible:music.editorAction==="add";model:backend.state.playlistChoices || [];textRole:"title";onCurrentIndexChanged:dialog.validate()}
-        Label {Layout.fillWidth:true;text:qsTr("Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.");wrapMode:Text.Wrap}
+        Label {Layout.fillWidth:true;text:music.can("smartPlaylists") ? qsTr("Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.") : qsTr("New playlists use the selected tracks/album, or the queue.");wrapMode:Text.Wrap}
     }
 }

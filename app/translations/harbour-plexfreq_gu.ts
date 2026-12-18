@@ -30,8 +30,8 @@
       <translation>ડાઉનલોડનો ઑડિયો</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex કોડેક ફૉલબૅક</translation>
+      <source>Server codec fallback</source>
+      <translation>સર્વર કોડેક ફૉલબૅક</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>ઉપલબ્ધ હોય ત્યારે Plex ગેઇન મેટાડેટા વાપરે છે. એક જ આલ્બમનાં ગીતો ક્રૉસફેડ વગર ગૅપલેસ રીતે વાગે છે.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>ઉપલબ્ધ હોય ત્યારે સર્વરનો ગેઇન મેટાડેટા વાપરે છે. એક જ આલ્બમનાં ગીતો ક્રૉસફેડ વગર ગૅપલેસ રીતે વાગે છે.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>ડાઉનલોડનો ઑડિયો</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex કોડેક ફૉલબૅક</translation>
+      <source>Server codec fallback</source>
+      <translation>સર્વર કોડેક ફૉલબૅક</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>ઉપલબ્ધ હોય ત્યારે Plex ગેઇન મેટાડેટા વાપરે છે. એક જ આલ્બમનાં ગીતો ક્રૉસફેડ વગર ગૅપલેસ રીતે વાગે છે.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>ઉપલબ્ધ હોય ત્યારે સર્વરનો ગેઇન મેટાડેટા વાપરે છે. એક જ આલ્બમનાં ગીતો ક્રૉસફેડ વગર ગૅપલેસ રીતે વાગે છે.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>ગીતો ડાઉનલોડ કરો</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex એ કોઈ વર્ણન આપ્યું નથી.</translation>
+      <source>No description provided by the server.</source>
+      <translation>સર્વરે કોઈ વર્ણન આપ્યું નથી.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>સમાન કલાકારો હાલમાં ઉપલબ્ધ નથી.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex એ કોઈ સમાન કલાકાર આપ્યા નથી.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>સર્વરે કોઈ સમાન કલાકાર આપ્યા નથી.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>ઑફલાઇન હોય ત્યારે અથવા આ સર્વર પર ગીતના બોલ ઉપલબ્ધ નથી.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex એ ગીતના બોલ આપ્યા નથી.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>સર્વરે ગીતના બોલ આપ્યા નથી.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>ઑફલાઇન હોય ત્યારે અથવા આ સર્વર પર ગીતના બોલ ઉપલબ્ધ નથી.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex એ ગીતના બોલ આપ્યા નથી.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>સર્વરે ગીતના બોલ આપ્યા નથી.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>સ્માર્ટ પ્લેલિસ્ટની સામગ્રી Plex ફિલ્ટર દ્વારા સંચાલિત થાય છે. નવી પ્લેલિસ્ટ પસંદ કરેલાં ગીતો/આલ્બમ અથવા કતારનો ઉપયોગ કરે છે.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>નવી પ્લેલિસ્ટ પસંદ કરેલાં ગીતો/આલ્બમ અથવા કતારનો ઉપયોગ કરે છે.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>સ્માર્ટ પ્લેલિસ્ટ Plex ફિલ્ટર વાપરે છે. નવી પ્લેલિસ્ટ પસંદ કરેલાં ગીતો/આલ્બમ અથવા કતાર વાપરે છે.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>નવી પ્લેલિસ્ટ પસંદ કરેલાં ગીતો/આલ્બમ અથવા કતારનો ઉપયોગ કરે છે.</translation>
     </message>
   </context>
   <context>

@@ -1624,6 +1624,13 @@ impl Actor {
                 segment.source.id
             ));
             self.desired = false;
+            // A drained but uncorked input keeps its sink running (no
+            // suspend-on-idle, and Sailfish's keepalive holds the CPU awake)
+            // when nothing follows. The cork waits for the sink to play what
+            // the drain mixed; a cork failure there reports the output.
+            if let Some(output) = &mut self.output {
+                output.cork_after_playout();
+            }
             let _ = self.events.send(Event::End {
                 id: segment.source.id,
                 listened,
@@ -2454,6 +2461,23 @@ mod recovery_tests {
                 events.extend(fixture.events.try_iter());
             }
             assert!(early_ends(&events).is_empty(), "{events:?}");
+            // The drained stream releases its sink, once the sink played
+            // what the drain mixed, when nothing follows.
+            let corked = |fixture: &Fixture| {
+                let output = fixture
+                    .actor
+                    .output
+                    .as_ref()
+                    .expect("the ended track stays loaded");
+                assert!(output.eof);
+                output.corked()
+            };
+            assert!(!corked(&fixture), "the end's cork waits for the sink");
+            let end = Instant::now() + output::END_CORK_FALLBACK + Duration::from_secs(1);
+            while !corked(&fixture) {
+                assert!(Instant::now() < end, "the ended stream stayed uncorked");
+                step(&mut fixture);
+            }
         }
     }
 

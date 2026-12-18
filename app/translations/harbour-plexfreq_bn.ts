@@ -30,8 +30,8 @@
       <translation>ডাউনলোড অডিও</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex কোডেক ফলব্যাক</translation>
+      <source>Server codec fallback</source>
+      <translation>সার্ভার কোডেক ফলব্যাক</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>উপলব্ধ থাকলে Plex গেইন মেটাডেটা ব্যবহার করে। একই অ্যালবামের ট্র্যাক ক্রসফেড ছাড়াই গ্যাপলেসভাবে চলে।</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>উপলব্ধ থাকলে সার্ভারের গেইন মেটাডেটা ব্যবহার করে। একই অ্যালবামের ট্র্যাক ক্রসফেড ছাড়াই গ্যাপলেসভাবে চলে।</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>ডাউনলোড অডিও</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex কোডেক ফলব্যাক</translation>
+      <source>Server codec fallback</source>
+      <translation>সার্ভার কোডেক ফলব্যাক</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>উপলব্ধ থাকলে Plex গেইন মেটাডেটা ব্যবহার করে। একই অ্যালবামের ট্র্যাক ক্রসফেড ছাড়াই গ্যাপলেসভাবে চলে।</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>উপলব্ধ থাকলে সার্ভারের গেইন মেটাডেটা ব্যবহার করে। একই অ্যালবামের ট্র্যাক ক্রসফেড ছাড়াই গ্যাপলেসভাবে চলে।</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>ট্র্যাক ডাউনলোড করুন</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex কোনো বিবরণ দেয়নি।</translation>
+      <source>No description provided by the server.</source>
+      <translation>সার্ভার কোনো বিবরণ দেয়নি।</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>একই ধরনের শিল্পী এখন উপলব্ধ নয়।</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex কোনো একই ধরনের শিল্পী দেয়নি।</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>সার্ভার কোনো একই ধরনের শিল্পী দেয়নি।</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>অফলাইনে বা এই সার্ভারে লিরিক্স উপলব্ধ নয়।</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex কোনো লিরিক্স দেয়নি।</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>সার্ভার কোনো লিরিক্স দেয়নি।</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>অফলাইনে বা এই সার্ভারে লিরিক্স উপলব্ধ নয়।</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex কোনো লিরিক্স দেয়নি।</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>সার্ভার কোনো লিরিক্স দেয়নি।</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>স্মার্ট প্লেলিস্টের বিষয়বস্তু Plex ফিল্টার পরিচালনা করে। নতুন প্লেলিস্ট নির্বাচিত ট্র্যাক/অ্যালবাম বা কিউ ব্যবহার করে।</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>নতুন প্লেলিস্ট নির্বাচিত ট্র্যাক/অ্যালবাম বা কিউ ব্যবহার করে।</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>স্মার্ট প্লেলিস্ট Plex ফিল্টার ব্যবহার করে। নতুন প্লেলিস্ট নির্বাচিত ট্র্যাক/অ্যালবাম বা কিউ ব্যবহার করে।</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>নতুন প্লেলিস্ট নির্বাচিত ট্র্যাক/অ্যালবাম বা কিউ ব্যবহার করে।</translation>
     </message>
   </context>
   <context>

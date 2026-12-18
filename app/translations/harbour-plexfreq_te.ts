@@ -30,8 +30,8 @@
       <translation>డౌన్‌లోడ్ ఆడియో</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex కోడెక్ ప్రత్యామ్నాయం</translation>
+      <source>Server codec fallback</source>
+      <translation>సర్వర్ కోడెక్ ప్రత్యామ్నాయం</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>అందుబాటులో ఉన్నప్పుడు Plex గెయిన్ మెటాడేటాను ఉపయోగిస్తుంది. ఒకే ఆల్బమ్‌లోని ట్రాక్‌లు క్రాస్‌ఫేడ్ లేకుండా గ్యాప్‌లెస్‌గా మారుతాయి.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>అందుబాటులో ఉన్నప్పుడు సర్వర్ గెయిన్ మెటాడేటాను ఉపయోగిస్తుంది. ఒకే ఆల్బమ్‌లోని ట్రాక్‌లు క్రాస్‌ఫేడ్ లేకుండా గ్యాప్‌లెస్‌గా మారుతాయి.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>డౌన్‌లోడ్ ఆడియో</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex కోడెక్ ప్రత్యామ్నాయం</translation>
+      <source>Server codec fallback</source>
+      <translation>సర్వర్ కోడెక్ ప్రత్యామ్నాయం</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>అందుబాటులో ఉన్నప్పుడు Plex గెయిన్ మెటాడేటాను ఉపయోగిస్తుంది. ఒకే ఆల్బమ్‌లోని ట్రాక్‌లు క్రాస్‌ఫేడ్ లేకుండా గ్యాప్‌లెస్‌గా మారుతాయి.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>అందుబాటులో ఉన్నప్పుడు సర్వర్ గెయిన్ మెటాడేటాను ఉపయోగిస్తుంది. ఒకే ఆల్బమ్‌లోని ట్రాక్‌లు క్రాస్‌ఫేడ్ లేకుండా గ్యాప్‌లెస్‌గా మారుతాయి.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>ట్రాక్‌లను డౌన్‌లోడ్ చేయండి</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex ఎలాంటి వివరణ అందించలేదు.</translation>
+      <source>No description provided by the server.</source>
+      <translation>సర్వర్ ఎలాంటి వివరణ అందించలేదు.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>సారూప్య ఆర్టిస్ట్‌లు ప్రస్తుతం అందుబాటులో లేరు.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex సారూప్య ఆర్టిస్ట్‌లను ఇవ్వలేదు.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>సర్వర్ సారూప్య ఆర్టిస్ట్‌లను ఇవ్వలేదు.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>ఆఫ్‌లైన్‌లో లేదా ఈ సర్వర్‌లో లిరిక్స్ అందుబాటులో లేవు.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex లిరిక్స్ అందించలేదు.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>సర్వర్ లిరిక్స్ అందించలేదు.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>ఆఫ్‌లైన్‌లో లేదా ఈ సర్వర్‌లో లిరిక్స్ అందుబాటులో లేవు.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex లిరిక్స్ అందించలేదు.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>సర్వర్ లిరిక్స్ అందించలేదు.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>స్మార్ట్ ప్లేలిస్ట్‌ల కంటెంట్‌ను Plex ఫిల్టర్‌లు నిర్వహిస్తాయి. కొత్త ప్లేలిస్ట్‌లు ఎంచుకున్న ట్రాక్‌లు/ఆల్బమ్ లేదా క్యూను ఉపయోగిస్తాయి.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>కొత్త ప్లేలిస్ట్‌లు ఎంచుకున్న ట్రాక్‌లు/ఆల్బమ్ లేదా క్యూను ఉపయోగిస్తాయి.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>స్మార్ట్ ప్లేలిస్ట్‌లు Plex ఫిల్టర్‌లను ఉపయోగిస్తాయి. కొత్త ప్లేలిస్ట్‌లు ఎంచుకున్న ట్రాక్‌లు/ఆల్బమ్ లేదా క్యూను ఉపయోగిస్తాయి.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>కొత్త ప్లేలిస్ట్‌లు ఎంచుకున్న ట్రాక్‌లు/ఆల్బమ్ లేదా క్యూను ఉపయోగిస్తాయి.</translation>
     </message>
   </context>
   <context>

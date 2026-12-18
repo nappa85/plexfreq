@@ -30,8 +30,8 @@
       <translation>Йөкләү аудиосы</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Кодек туры килмәсә Plex аша үзгәртү</translation>
+      <source>Server codec fallback</source>
+      <translation>Кодек туры килмәсә сервер аша үзгәртү</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Булганда Plex көчәйтү метамәгълүматларын куллана. Бер альбомдагы треклар кроссфейдсыз, өзлексез алмаша.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Булганда серверның көчәйтү метамәгълүматларын куллана. Бер альбомдагы треклар кроссфейдсыз, өзлексез алмаша.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Йөкләү аудиосы</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Кодек туры килмәсә Plex аша үзгәртү</translation>
+      <source>Server codec fallback</source>
+      <translation>Кодек туры килмәсә сервер аша үзгәртү</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Булганда Plex көчәйтү метамәгълүматларын куллана. Бер альбомдагы треклар кроссфейдсыз, өзлексез алмаша.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Булганда серверның көчәйтү метамәгълүматларын куллана. Бер альбомдагы треклар кроссфейдсыз, өзлексез алмаша.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Трекларны йөкләү</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex тасвирлама бирмәде.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Сервер тасвирлама бирмәде.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Охшаш башкаручылар хәзерге вакытта юк.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex охшаш башкаручылар кайтармады.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Сервер охшаш башкаручылар кайтармады.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Офлайн режимда яки бу серверда җыр сүзләре юк.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex җыр сүзләрен бирмәде.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Сервер җыр сүзләрен бирмәде.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Офлайн режимда яки бу серверда җыр сүзләре юк.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex җыр сүзләрен бирмәде.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Сервер җыр сүзләрен бирмәде.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Акыллы плейлистларның эчтәлеге Plex фильтрлары белән идарә ителә. Яңа плейлистлар сайланган треклардан/альбомнан яки чираттан ясала.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Яңа плейлистлар сайланган треклардан/альбомнан яки чираттан ясала.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Акыллы плейлистлар Plex фильтрларын куллана. Яңа плейлистлар сайланган треклардан/альбомнан яки чираттан ясала.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Яңа плейлистлар сайланган треклардан/альбомнан яки чираттан ясала.</translation>
     </message>
   </context>
   <context>

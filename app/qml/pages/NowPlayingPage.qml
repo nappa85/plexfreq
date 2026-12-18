@@ -27,7 +27,7 @@ Page {
             }
             Button {anchors.horizontalCenter:parent.horizontalCenter;text:track.userRating>=10?qsTr("★ Favorite"):qsTr("☆ Add to favorites");enabled:!backend.busy && !!music.trackKey;onClicked:music.favorite(track)}
             SectionHeader {text:qsTr("Lyrics")}
-            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;visible:music.lyrics.length===0;text:music.lyricsState==="loading"?qsTr("Loading lyrics…"):music.lyricsState==="unavailable"?qsTr("Lyrics unavailable while offline or on this server."):qsTr("No lyrics provided by Plex.");wrapMode:Text.Wrap;color:Theme.secondaryColor}
+            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;visible:music.lyrics.length===0;text:music.lyricsState==="loading"?qsTr("Loading lyrics…"):music.lyricsState==="unavailable"?qsTr("Lyrics unavailable while offline or on this server."):qsTr("No lyrics provided by the server.");wrapMode:Text.Wrap;color:Theme.secondaryColor}
             Repeater {model:music.lyrics
                 Label {x:Theme.horizontalPageMargin;width:content.width-2*x;text:modelData.text;textFormat:Text.PlainText;wrapMode:Text.Wrap;horizontalAlignment:Text.AlignHCenter;color:index===music.lyricIndex()?Theme.highlightColor:Theme.primaryColor}
             }

@@ -30,8 +30,8 @@
       <translation>Áudio dos downloads</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Conversão de codec pelo Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Conversão de codec pelo servidor</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Usa os metadados de ganho do Plex quando disponíveis. Faixas do mesmo álbum mantêm as transições sem pausas e sem transição suave.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Usa os metadados de ganho do servidor quando disponíveis. Faixas do mesmo álbum mantêm as transições sem pausas e sem transição suave.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Áudio dos downloads</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Conversão de codec pelo Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Conversão de codec pelo servidor</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Usa os metadados de ganho do Plex quando disponíveis. Faixas do mesmo álbum mantêm as transições sem pausas e sem transição suave.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Usa os metadados de ganho do servidor quando disponíveis. Faixas do mesmo álbum mantêm as transições sem pausas e sem transição suave.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Baixar faixas</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>O Plex não forneceu uma descrição.</translation>
+      <source>No description provided by the server.</source>
+      <translation>O servidor não forneceu uma descrição.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Artistas semelhantes indisponíveis no momento.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>O Plex não retornou artistas semelhantes.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>O servidor não retornou artistas semelhantes.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Letra indisponível offline ou neste servidor.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>O Plex não forneceu a letra.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>O servidor não forneceu a letra.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Letra indisponível offline ou neste servidor.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>O Plex não forneceu a letra.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>O servidor não forneceu a letra.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>O conteúdo das playlists inteligentes é gerenciado pelos filtros do Plex. Novas playlists usam as faixas/o álbum selecionados ou a fila.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Novas playlists usam as faixas/o álbum selecionados ou a fila.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Playlists inteligentes usam filtros do Plex. Novas playlists usam as faixas/o álbum selecionados ou a fila.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Novas playlists usam as faixas/o álbum selecionados ou a fila.</translation>
     </message>
   </context>
   <context>

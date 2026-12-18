@@ -403,6 +403,123 @@ fn commands_jellyfin_cannot_serve_are_refused_before_any_request() {
         .allows(Capability::Sonic));
 }
 
+/// A signed-in session whose downloads are enabled, as "Download radio"
+/// needs.
+fn downloading() -> Session {
+    let mut session = signed_in();
+    session.run(json!({"op":"cache_config","enabled":true,"limit_mb":512,"ahead":5}));
+    session.server.take();
+    session
+}
+
+#[test]
+fn a_radio_download_plans_the_instant_mix_and_rotates_to_collected_seeds() {
+    let mut session = downloading();
+    // The artist's mix brings five tracks (20 minutes); asked again it
+    // brings nothing new, so the newest collected track seeds the rest.
+    session
+        .script
+        .lock()
+        .unwrap()
+        .mix_by_seed
+        .insert(track_id(5), vec![5, 6, 7, 8, 9]);
+    let result = session
+        .run(json!({"op":"download_plan","kind":"artist_radio","key":artist(),"minutes":30}));
+    let group = &result["downloads"][0];
+    assert_eq!(group["total"], 8);
+    assert_eq!(group["duration"], 8 * 240_000);
+    assert_eq!(group["group"], format!("artist_radio:{}", artist()));
+    assert_eq!(mix_seeds(&session), [artist(), artist(), track_id(5)]);
+    let saved = session.saved();
+    let tracks = saved.download_groups.values().next().unwrap();
+    assert_eq!(*tracks, (1..=8).map(track_id).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_radio_download_keeps_rotating_while_unasked_seeds_remain() {
+    let mut session = downloading();
+    // Only track 3's mix brings more: the rounds before it ask tracks 5 and
+    // 4 and find nothing new, and the plan must go on to track 3.
+    session
+        .script
+        .lock()
+        .unwrap()
+        .mix_by_seed
+        .insert(track_id(3), vec![6, 7, 8]);
+    let result = session
+        .run(json!({"op":"download_plan","kind":"artist_radio","key":artist(),"minutes":60}));
+    assert_eq!(result["downloads"][0]["total"], 8);
+    let seeds = mix_seeds(&session);
+    assert_eq!(seeds[..4], [artist(), artist(), track_id(5), track_id(4)]);
+    assert!(seeds.contains(&track_id(3)));
+    // Each collected track is asked as a seed at most once.
+    let fallbacks: Vec<_> = seeds.iter().filter(|seed| **seed != artist()).collect();
+    let unique: std::collections::BTreeSet<_> = fallbacks.iter().collect();
+    assert_eq!(unique.len(), fallbacks.len(), "{seeds:?}");
+}
+
+#[test]
+fn a_radio_download_skips_a_refused_fallback_seed_and_keeps_a_short_plan() {
+    let mut session = downloading();
+    {
+        let mut script = session.script.lock().unwrap();
+        // The newest collected track is refused as a seed; the next one
+        // continues the plan.
+        script.mix_status.insert(track_id(5), 404);
+        script.mix_by_seed.insert(track_id(4), vec![6, 7]);
+    }
+    let result =
+        session.run(json!({"op":"download_plan","kind":"album_radio","key":album(),"minutes":60}));
+    // Every collected track asked as a seed: the plan keeps what the mixes
+    // held.
+    assert_eq!(result["downloads"][0]["total"], 7);
+    let seeds = mix_seeds(&session);
+    assert_eq!(seeds[..3], [album(), album(), track_id(5)]);
+    assert!(seeds.contains(&track_id(4)));
+}
+
+#[test]
+fn a_radio_download_fails_when_a_server_failure_stops_the_rotation_short() {
+    let mut session = downloading();
+    // The artist's mix runs short and the fallback seed's request fails on
+    // the server: the plan fails rather than install a short one.
+    session
+        .script
+        .lock()
+        .unwrap()
+        .mix_status
+        .insert(track_id(5), 503);
+    let error = session
+        .fail(json!({"op":"download_plan","kind":"artist_radio","key":artist(),"minutes":30}));
+    assert!(matches!(error, Error::Http(503)), "{error:?}");
+    assert!(session.saved().download_groups.is_empty());
+}
+
+#[test]
+fn a_track_radio_download_starts_with_its_seed_once() {
+    let mut session = downloading();
+    // The mix holds the seed itself as well, and nothing more to rotate to.
+    session.script.lock().unwrap().mix = vec![2, 3, 4];
+    let result = session
+        .run(json!({"op":"download_plan","kind":"track_radio","key":track_id(2),"minutes":30}));
+    assert_eq!(result["downloads"][0]["total"], 3);
+    let saved = session.saved();
+    let tracks = saved.download_groups.values().next().unwrap();
+    assert_eq!(*tracks, [track_id(2), track_id(3), track_id(4)]);
+}
+
+#[test]
+fn an_empty_mix_plans_no_radio_download_and_never_names_plex() {
+    let mut session = downloading();
+    session.script.lock().unwrap().mix = vec![];
+    for (kind, key) in [("artist_radio", artist()), ("album_radio", album())] {
+        let error = session
+            .fail(json!({"op":"download_plan","kind":kind,"key":key,"minutes":30}))
+            .to_string();
+        assert_eq!(error, "Radio returned no playable tracks", "{kind}");
+    }
+}
+
 #[test]
 fn hubs_are_listed_and_their_keys_open_the_full_listing() {
     let mut session = signed_in();

@@ -30,8 +30,8 @@
       <translation>下載音質</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex 編解碼器備援</translation>
+      <source>Server codec fallback</source>
+      <translation>伺服器編解碼器備援</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>如有 Plex 增益中繼資料則會使用。同一張專輯內的曲目保持無縫銜接，不會交叉淡入淡出。</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>如有伺服器增益中繼資料則會使用。同一張專輯內的曲目保持無縫銜接，不會交叉淡入淡出。</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>下載音質</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex 編解碼器備援</translation>
+      <source>Server codec fallback</source>
+      <translation>伺服器編解碼器備援</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>如有 Plex 增益中繼資料則會使用。同一張專輯內的曲目保持無縫銜接，不會交叉淡入淡出。</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>如有伺服器增益中繼資料則會使用。同一張專輯內的曲目保持無縫銜接，不會交叉淡入淡出。</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>下載曲目</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex 未提供簡介。</translation>
+      <source>No description provided by the server.</source>
+      <translation>伺服器未提供簡介。</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>目前無法取得相似藝人。</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex 未傳回相似藝人。</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>伺服器未傳回相似藝人。</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>離線時或在此伺服器上無法取得歌詞。</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex 未提供歌詞。</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>伺服器未提供歌詞。</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>離線時或在此伺服器上無法取得歌詞。</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex 未提供歌詞。</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>伺服器未提供歌詞。</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>智慧型播放清單的內容由 Plex 篩選條件管理。新播放清單會使用所選曲目/專輯或佇列。</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>新播放清單會使用所選曲目/專輯或佇列。</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>智慧型播放清單使用 Plex 篩選條件。新播放清單會使用所選曲目/專輯或佇列。</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>新播放清單會使用所選曲目/專輯或佇列。</translation>
     </message>
   </context>
   <context>

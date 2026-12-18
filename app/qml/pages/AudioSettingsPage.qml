@@ -33,7 +33,7 @@ Page {
                     menu:ContextMenu {Repeater {model:[0,64,96,128,160,192,256,320];MenuItem {text:music.qualityText(modelData);onClicked:music.qualitySetting(settingKey,modelData)}}}
                 }
             }
-            TextSwitch {id:codecFallback;text:qsTr("Plex codec fallback");checked:quality.codecFallback!==false;onClicked:music.qualitySetting("codecFallback",checked)}
+            TextSwitch {id:codecFallback;text:qsTr("Server codec fallback");checked:quality.codecFallback!==false;onClicked:music.qualitySetting("codecFallback",checked)}
             Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:qsTr("Quality changes apply to following tracks and downloads. Completed local audio is preferred.");wrapMode:Text.Wrap;color:Theme.secondaryColor;font.pixelSize:Theme.fontSizeExtraSmall}
             Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:qsTr("Rust audio engine · gapless PCM output");wrapMode:Text.Wrap;color:Theme.highlightColor}
             ComboBox {width:parent.width;label:qsTr("Crossfade");value:config.crossfadeMs ? qsTr("%1 seconds").arg(config.crossfadeMs/1000) : qsTr("Off")
@@ -44,7 +44,7 @@ Page {
                 menu:ContextMenu {MenuItem {text:qsTr("Track gain");onClicked:music.audioSetting("normalizationMode","track")}MenuItem {text:qsTr("Album gain");onClicked:music.audioSetting("normalizationMode","album")}MenuItem {text:qsTr("Automatic gain");onClicked:music.audioSetting("normalizationMode","auto")}}
             }
             Slider {id:headroom;width:parent.width;minimumValue:0;maximumValue:12;stepSize:1;value:config.headroomDb || 0;label:qsTr("Headroom");valueText:qsTr("%1 dB").arg(value);onReleased:music.audioSetting("headroomDb",value)}
-            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:qsTr("Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.");wrapMode:Text.Wrap;color:Theme.secondaryColor;font.pixelSize:Theme.fontSizeExtraSmall}
+            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:qsTr("Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.");wrapMode:Text.Wrap;color:Theme.secondaryColor;font.pixelSize:Theme.fontSizeExtraSmall}
             SectionHeader {text:qsTr("Equalizer")}
             Repeater {id:equalizer;model:[31,62,125,250,500,1000,2000,4000,8000,16000]
                 Slider {width:body.width;minimumValue:-12;maximumValue:12;stepSize:1;value:config.eq ? config.eq[index] : 0;label:modelData+" Hz";valueText:value+" dB";onReleased:{var gains=config.eq.slice();gains[index]=value;music.audioSetting("eq",gains)}}

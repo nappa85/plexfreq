@@ -26,7 +26,7 @@ Dialog {
             Label {text:music.time(backend.position)+" / "+music.time(backend.duration);Layout.alignment:Qt.AlignHCenter}
             Button {text:track.userRating>=10?qsTr("★ Favorite"):qsTr("☆ Add to favorites");enabled:!backend.busy && !!music.trackKey;Layout.alignment:Qt.AlignHCenter;onClicked:music.favorite(track)}
             Label {text:qsTr("Lyrics");font.pixelSize:20}
-            Label {Layout.fillWidth:true;visible:music.lyrics.length===0;text:music.lyricsState==="loading"?qsTr("Loading lyrics…"):music.lyricsState==="unavailable"?qsTr("Lyrics unavailable while offline or on this server."):qsTr("No lyrics provided by Plex.");wrapMode:Text.Wrap}
+            Label {Layout.fillWidth:true;visible:music.lyrics.length===0;text:music.lyricsState==="loading"?qsTr("Loading lyrics…"):music.lyricsState==="unavailable"?qsTr("Lyrics unavailable while offline or on this server."):qsTr("No lyrics provided by the server.");wrapMode:Text.Wrap}
             Repeater {model:music.lyrics
                 Label {Layout.fillWidth:true;text:modelData.text;textFormat:Text.PlainText;wrapMode:Text.Wrap;horizontalAlignment:Text.AlignHCenter;color:index===music.lyricIndex()?"#ebad3d":"#edf0f5"}
             }

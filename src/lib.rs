@@ -412,44 +412,84 @@ pub(crate) struct RefillRequest {
     mix_attempted: Vec<String>,
 }
 impl RefillRequest {
-    /// Fetch `query`; a mix that holds no unseen playable track is asked
-    /// again from the next fallback seed (at most [`MIX_ATTEMPTS`] requests
-    /// in all). `query` becomes the one whose reply is returned.
+    /// Fetch `query`, rotating mix seeds as [`fetch_mix`] does. `query`
+    /// becomes the one whose reply is returned.
     fn fetch(&mut self, backend: &Backend) -> Result<model::Container> {
-        let mut result = backend.fetch(&self.conn, &self.query, None)?;
         let fallbacks = std::mem::take(&mut self.mix_fallbacks);
-        for (key, query) in fallbacks.into_iter().take(MIX_ATTEMPTS - 1) {
-            if has_unseen_mix(backend, &result, &self.mix_queued) {
-                break;
+        // A rotation stopped by a connection or server failure keeps its
+        // seeds for a later refill.
+        let reply = fetch_mix(
+            backend,
+            &self.conn,
+            &self.query,
+            fallbacks,
+            &self.mix_queued,
+        )?;
+        self.query = reply.query;
+        self.mix_attempted = reply.attempted;
+        Ok(reply.container)
+    }
+}
+/// Fetch `query`; a mix that holds no playable track outside `seen` is asked
+/// again from the next fallback seed, `(track key, query)`, at most
+/// [`MIX_ATTEMPTS`] requests in all.
+pub(crate) fn fetch_mix(
+    backend: &Backend,
+    conn: &Conn,
+    query: &Query,
+    fallbacks: Vec<(String, Query)>,
+    seen: &std::collections::BTreeSet<String>,
+) -> Result<MixReply> {
+    let mut result = backend.fetch(conn, query, None)?;
+    let mut kept = query.clone();
+    let mut attempted = Vec::new();
+    for (key, query) in fallbacks.into_iter().take(MIX_ATTEMPTS - 1) {
+        if has_unseen_mix(backend, &result, seen) {
+            break;
+        }
+        match backend.fetch(conn, &query, None) {
+            Ok(reply) => {
+                attempted.push(key);
+                // The query kept is the one whose reply is kept, for its snapshot.
+                result = reply;
+                kept = query;
             }
-            match backend.fetch(&self.conn, &query, None) {
-                Ok(reply) => {
-                    self.mix_attempted.push(key);
-                    // `query` stays the one whose reply is kept, for its snapshot.
-                    result = reply;
-                    self.query = query;
-                }
-                Err(error @ Error::Unauthorized) => return Err(error),
-                // A connection or server failure says nothing about the seed:
-                // stop rotating and keep it for a later refill.
-                Err(error @ (Error::Network | Error::Http(500..=599))) => {
-                    crate::diagnostics::event(format_args!(
-                        "radio mix fallback seed failed: {error}"
-                    ));
-                    break;
-                }
-                // The seed itself failed (gone, refused): it is not asked
-                // again, and the reply and query kept so far stand.
-                Err(error) => {
-                    self.mix_attempted.push(key);
-                    crate::diagnostics::event(format_args!(
-                        "radio mix fallback seed failed: {error}"
-                    ));
-                }
+            Err(error @ Error::Unauthorized) => return Err(error),
+            // A connection or server failure says nothing about the seed:
+            // stop rotating and keep it for a later request.
+            Err(error @ (Error::Network | Error::Http(500..=599))) => {
+                crate::diagnostics::event(format_args!("radio mix fallback seed failed: {error}"));
+                return Ok(MixReply {
+                    container: result,
+                    query: kept,
+                    attempted,
+                    stopped: Some(error),
+                });
+            }
+            // The seed itself failed (gone, refused): it is not asked
+            // again, and the reply and query kept so far stand.
+            Err(error) => {
+                attempted.push(key);
+                crate::diagnostics::event(format_args!("radio mix fallback seed failed: {error}"));
             }
         }
-        Ok(result)
     }
+    Ok(MixReply {
+        container: result,
+        query: kept,
+        attempted,
+        stopped: None,
+    })
+}
+/// What [`fetch_mix`] got.
+pub(crate) struct MixReply {
+    /// The reply kept, and the query that gave it.
+    pub container: model::Container,
+    pub query: Query,
+    /// The fallback seeds asked (used up).
+    pub attempted: Vec<String>,
+    /// The connection or server failure that stopped the rotation.
+    pub stopped: Option<Error>,
 }
 /// Whether an instant-mix reply holds a playable track not in `seen`.
 fn has_unseen_mix(
@@ -1644,6 +1684,37 @@ impl Core {
             .collect()
     }
 
+    /// Fallback mix seeds from `items` (in the order given): tracks not
+    /// `skip`ped, not known gone and not listed twice, at most
+    /// [`MIX_ATTEMPTS`] − 1, each with its track mix query.
+    fn mix_fallbacks<'a>(
+        &self,
+        items: impl Iterator<Item = &'a Item>,
+        skip: impl Fn(&str) -> bool,
+    ) -> Vec<(String, Query)> {
+        let mut fallbacks: Vec<(String, Query)> = Vec::new();
+        for item in items {
+            if fallbacks.len() + 1 >= MIX_ATTEMPTS {
+                break;
+            }
+            let key = &item.rating_key;
+            if item.kind != ItemKind::Track
+                || skip(key)
+                || self.health.is_gone(key)
+                || fallbacks.iter().any(|(k, _)| k == key)
+            {
+                continue;
+            }
+            if let Some(query) = self
+                .id(key)
+                .ok()
+                .and_then(|id| self.backend.mix_query(id, RadioKind::Track, MIX_BATCH))
+            {
+                fallbacks.push((key.clone(), query));
+            }
+        }
+        fallbacks
+    }
     fn extend_radio(&mut self) -> Result<()> {
         let request = self.refill_request().inspect_err(|_| self.warn_radio())?;
         let mut request = request;
@@ -1674,27 +1745,9 @@ impl Core {
                 // queued tracks not asked yet.
                 let items = self.queue.items();
                 mix_queued = items.iter().map(|i| i.rating_key.clone()).collect();
-                for item in items.iter().rev() {
-                    if mix_fallbacks.len() + 1 >= MIX_ATTEMPTS {
-                        break;
-                    }
-                    let key = &item.rating_key;
-                    if item.kind != ItemKind::Track
-                        || key == seed
-                        || used.contains(key)
-                        || self.health.is_gone(key)
-                        || mix_fallbacks.iter().any(|(k, _)| k == key)
-                    {
-                        continue;
-                    }
-                    if let Some(query) = self
-                        .id(key)
-                        .ok()
-                        .and_then(|id| self.backend.mix_query(id, RadioKind::Track, MIX_BATCH))
-                    {
-                        mix_fallbacks.push((key.clone(), query));
-                    }
-                }
+                mix_fallbacks = self.mix_fallbacks(items.iter().rev(), |key| {
+                    key == seed || used.iter().any(|u| u == key)
+                });
                 self.backend
                     .mix_query(self.id(seed)?, *kind, MIX_BATCH)
                     .ok_or_else(server::unsupported)?

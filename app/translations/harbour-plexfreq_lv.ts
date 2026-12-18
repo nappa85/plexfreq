@@ -30,8 +30,8 @@
       <translation>Lejupielāžu audio</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex pārkodēšana neatbalstītam kodekam</translation>
+      <source>Server codec fallback</source>
+      <translation>Servera pārkodēšana neatbalstītam kodekam</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Ja pieejams, izmanto Plex pastiprinājuma metadatus. Viena albuma dziesmas tiek atskaņotas bez pauzēm un bez plūstošas pārejas.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Ja pieejams, izmanto servera pastiprinājuma metadatus. Viena albuma dziesmas tiek atskaņotas bez pauzēm un bez plūstošas pārejas.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Lejupielāžu audio</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex pārkodēšana neatbalstītam kodekam</translation>
+      <source>Server codec fallback</source>
+      <translation>Servera pārkodēšana neatbalstītam kodekam</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Ja pieejams, izmanto Plex pastiprinājuma metadatus. Viena albuma dziesmas tiek atskaņotas bez pauzēm un bez plūstošas pārejas.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Ja pieejams, izmanto servera pastiprinājuma metadatus. Viena albuma dziesmas tiek atskaņotas bez pauzēm un bez plūstošas pārejas.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Lejupielādēt dziesmas</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex nesniedza apraksta.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Serveris nesniedza apraksta.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Līdzīgi izpildītāji pašlaik nav pieejami.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex neatgrieza līdzīgu izpildītāju.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Serveris neatgrieza līdzīgu izpildītāju.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Dziesmu vārdi nav pieejami bezsaistē vai šajā serverī.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nesniedza dziesmu vārdu.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveris nesniedza dziesmu vārdu.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Dziesmu vārdi nav pieejami bezsaistē vai šajā serverī.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nesniedza dziesmu vārdu.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveris nesniedza dziesmu vārdu.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Viedo atskaņošanas sarakstu saturu pārvalda Plex filtri. Jaunie saraksti izmanto atlasītās dziesmas/albumu vai rindu.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Jaunie saraksti izmanto atlasītās dziesmas/albumu vai rindu.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Viedie atskaņošanas saraksti izmanto Plex filtrus. Jaunie saraksti izmanto atlasītās dziesmas/albumu vai rindu.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Jaunie saraksti izmanto atlasītās dziesmas/albumu vai rindu.</translation>
     </message>
   </context>
   <context>

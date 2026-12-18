@@ -30,8 +30,8 @@
       <translation>Letöltési hangminőség</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex-átkódolás nem támogatott kodeknél</translation>
+      <source>Server codec fallback</source>
+      <translation>Szerveroldali átkódolás nem támogatott kodeknél</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Ha elérhetők, a Plex erősítési metaadatait használja. Az azonos album számai áttűnés nélkül, szünetmentesen követik egymást.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Ha elérhetők, a szerver erősítési metaadatait használja. Az azonos album számai áttűnés nélkül, szünetmentesen követik egymást.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Letöltési hangminőség</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex-átkódolás nem támogatott kodeknél</translation>
+      <source>Server codec fallback</source>
+      <translation>Szerveroldali átkódolás nem támogatott kodeknél</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Ha elérhetők, a Plex erősítési metaadatait használja. Az azonos album számai áttűnés nélkül, szünetmentesen követik egymást.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Ha elérhetők, a szerver erősítési metaadatait használja. Az azonos album számai áttűnés nélkül, szünetmentesen követik egymást.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Számok letöltése</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>A Plex nem adott meg leírást.</translation>
+      <source>No description provided by the server.</source>
+      <translation>A szerver nem adott meg leírást.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>A hasonló előadók most nem érhetők el.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>A Plex nem adott vissza hasonló előadókat.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>A szerver nem adott vissza hasonló előadókat.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>A dalszöveg offline vagy ezen a szerveren nem érhető el.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>A Plex nem adott meg dalszöveget.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>A szerver nem adott meg dalszöveget.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>A dalszöveg offline vagy ezen a szerveren nem érhető el.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>A Plex nem adott meg dalszöveget.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>A szerver nem adott meg dalszöveget.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Az intelligens lejátszási listák tartalmát Plex-szűrők kezelik. Az új lejátszási listák a kijelölt számokat/albumot vagy a lejátszási sort használják.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Az új lejátszási listák a kijelölt számokat/albumot vagy a lejátszási sort használják.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Az intelligens listák Plex-szűrőket használnak. Az új listák a kijelölt számokat/albumot vagy a lejátszási sort használják.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Az új lejátszási listák a kijelölt számokat/albumot vagy a lejátszási sort használják.</translation>
     </message>
   </context>
   <context>

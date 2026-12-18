@@ -30,8 +30,8 @@
       <translation>Audio pentru descărcări</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Conversie codec prin Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Conversie codec prin server</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Folosește metadatele de câștig Plex, dacă sunt disponibile. Piesele din același album păstrează trecerile fără pauze, fără tranziție lină.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Folosește metadatele de câștig ale serverului, dacă sunt disponibile. Piesele din același album păstrează trecerile fără pauze, fără tranziție lină.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Audio pentru descărcări</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Conversie codec prin Plex</translation>
+      <source>Server codec fallback</source>
+      <translation>Conversie codec prin server</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Folosește metadatele de câștig Plex, dacă sunt disponibile. Piesele din același album păstrează trecerile fără pauze, fără tranziție lină.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Folosește metadatele de câștig ale serverului, dacă sunt disponibile. Piesele din același album păstrează trecerile fără pauze, fără tranziție lină.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Descărcați piesele</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex nu a furnizat o descriere.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Serverul nu a furnizat o descriere.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Artiștii similari nu sunt disponibili acum.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex nu a returnat artiști similari.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Serverul nu a returnat artiști similari.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Versurile nu sunt disponibile offline sau pe acest server.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nu a furnizat versuri.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serverul nu a furnizat versuri.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Versurile nu sunt disponibile offline sau pe acest server.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex nu a furnizat versuri.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serverul nu a furnizat versuri.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Conținutul playlisturilor inteligente este gestionat de filtrele Plex. Playlisturile noi folosesc piesele/albumul selectat sau coada.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Playlisturile noi folosesc piesele/albumul selectat sau coada.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Playlisturile inteligente folosesc filtre Plex. Playlisturile noi folosesc piesele/albumul selectat sau coada.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Playlisturile noi folosesc piesele/albumul selectat sau coada.</translation>
     </message>
   </context>
   <context>

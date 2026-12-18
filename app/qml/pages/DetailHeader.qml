@@ -49,7 +49,7 @@ Column {
     Label {
         id: description
         x: Theme.horizontalPageMargin; width: parent.width - 2*x
-        text: header.detail && header.detail.summary ? header.detail.summary : qsTr("No description provided by Plex.")
+        text: header.detail && header.detail.summary ? header.detail.summary : qsTr("No description provided by the server.")
         textFormat: Text.PlainText; wrapMode: Text.Wrap
         maximumLineCount: header.expanded ? 10000 : 6; elide: Text.ElideRight
         font.pixelSize: Theme.fontSizeSmall; color: Theme.secondaryColor
@@ -75,7 +75,7 @@ Column {
     Label {
         x:Theme.horizontalPageMargin; width:parent.width-2*x
         visible:header.detail && header.detail.type==="artist" && view.similarArtists.length===0
-        text:view.similarState==="loading" ? qsTr("Loading similar artists…") : view.similarState==="unavailable" ? qsTr("Similar artists are unavailable right now.") : qsTr("No similar artists returned by Plex.")
+        text:view.similarState==="loading" ? qsTr("Loading similar artists…") : view.similarState==="unavailable" ? qsTr("Similar artists are unavailable right now.") : qsTr("No similar artists returned by the server.")
         wrapMode:Text.Wrap; color:Theme.secondaryColor; font.pixelSize:Theme.fontSizeExtraSmall
     }
     SectionHeader { text: header.detail && header.detail.type === "artist" ? qsTr("Albums") : qsTr("Tracks") }

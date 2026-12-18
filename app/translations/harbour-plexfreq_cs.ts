@@ -30,8 +30,8 @@
       <translation>Zvuk ke stažení</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Převod přes Plex u nepodporovaných kodeků</translation>
+      <source>Server codec fallback</source>
+      <translation>Převod přes server u nepodporovaných kodeků</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Používá metadata zesílení Plex, jsou-li k dispozici. Skladby ze stejného alba navazují bez mezer a bez prolínání.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Používá metadata zesílení ze serveru, jsou-li k dispozici. Skladby ze stejného alba navazují bez mezer a bez prolínání.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Zvuk ke stažení</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Převod přes Plex u nepodporovaných kodeků</translation>
+      <source>Server codec fallback</source>
+      <translation>Převod přes server u nepodporovaných kodeků</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Používá metadata zesílení Plex, jsou-li k dispozici. Skladby ze stejného alba navazují bez mezer a bez prolínání.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Používá metadata zesílení ze serveru, jsou-li k dispozici. Skladby ze stejného alba navazují bez mezer a bez prolínání.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Stáhnout skladby</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex neposkytuje žádný popis.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Server neposkytuje žádný popis.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Podobní interpreti teď nejsou k dispozici.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex nevrátil žádné podobné interprety.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Server nevrátil žádné podobné interprety.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Text není k dispozici offline ani na tomto serveru.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex neposkytuje žádný text.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Server neposkytuje žádný text.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Text není k dispozici offline ani na tomto serveru.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex neposkytuje žádný text.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Server neposkytuje žádný text.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Obsah chytrých playlistů spravují filtry Plex. Nové playlisty použijí vybrané skladby či album, nebo frontu.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nové playlisty použijí vybrané skladby či album, nebo frontu.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Chytré playlisty používají filtry Plex. Nové playlisty použijí vybrané skladby či album, nebo frontu.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nové playlisty použijí vybrané skladby či album, nebo frontu.</translation>
     </message>
   </context>
   <context>

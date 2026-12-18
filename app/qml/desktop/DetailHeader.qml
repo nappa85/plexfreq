@@ -38,7 +38,7 @@ Item {
         }
         Label {
             id: description; Layout.fillWidth: true
-            text: header.detail && header.detail.summary ? header.detail.summary : qsTr("No description provided by Plex.")
+            text: header.detail && header.detail.summary ? header.detail.summary : qsTr("No description provided by the server.")
             textFormat: Text.PlainText; wrapMode: Text.Wrap; color: "#9eaabd"
             maximumLineCount: header.expanded ? 10000 : 6; elide: Text.ElideRight
         }
@@ -60,7 +60,7 @@ Item {
         }
         Label {
             Layout.fillWidth:true; visible:header.detail && header.detail.type==="artist" && music.similarArtists.length===0
-            text:music.similarState==="loading" ? qsTr("Loading similar artists…") : music.similarState==="unavailable" ? qsTr("Similar artists are unavailable right now.") : qsTr("No similar artists returned by Plex.")
+            text:music.similarState==="loading" ? qsTr("Loading similar artists…") : music.similarState==="unavailable" ? qsTr("Similar artists are unavailable right now.") : qsTr("No similar artists returned by the server.")
             wrapMode:Text.Wrap; color:"#9eaabd"
         }
         Label { text: header.detail && header.detail.type === "artist" ? qsTr("Albums") : qsTr("Tracks"); font.pixelSize: 22; color: "#ebad3d" }

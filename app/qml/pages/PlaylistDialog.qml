@@ -14,7 +14,7 @@ Dialog {
             ComboBox {width:parent.width;visible:music.editorAction==="add";label:qsTr("Playlist");value:chosenTitle
                 menu:ContextMenu {Repeater {model:backend.state.playlistChoices || [];MenuItem {text:modelData.title;enabled:!modelData.smart;onClicked:{chosenKey=modelData.ratingKey;chosenTitle=modelData.title}}}}
             }
-            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:qsTr("Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.");wrapMode:Text.Wrap;color:Theme.secondaryColor;font.pixelSize:Theme.fontSizeExtraSmall}
+            Label {x:Theme.horizontalPageMargin;width:parent.width-2*x;text:music.can("smartPlaylists") ? qsTr("Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.") : qsTr("New playlists use the selected tracks/album, or the queue.");wrapMode:Text.Wrap;color:Theme.secondaryColor;font.pixelSize:Theme.fontSizeExtraSmall}
         }
     }
 }

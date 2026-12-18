@@ -30,8 +30,8 @@
       <translation>Ήχος λήψεων</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Μετατροπή από το Plex για μη υποστηριζόμενους κωδικοποιητές</translation>
+      <source>Server codec fallback</source>
+      <translation>Μετατροπή από τον διακομιστή για μη υποστηριζόμενους κωδικοποιητές</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Χρησιμοποιεί τα μεταδεδομένα ενίσχυσης του Plex όταν υπάρχουν. Τα κομμάτια του ίδιου άλμπουμ παίζουν χωρίς κενά και χωρίς σταδιακή μετάβαση.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Χρησιμοποιεί τα μεταδεδομένα ενίσχυσης του διακομιστή όταν υπάρχουν. Τα κομμάτια του ίδιου άλμπουμ παίζουν χωρίς κενά και χωρίς σταδιακή μετάβαση.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Ήχος λήψεων</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Μετατροπή από το Plex για μη υποστηριζόμενους κωδικοποιητές</translation>
+      <source>Server codec fallback</source>
+      <translation>Μετατροπή από τον διακομιστή για μη υποστηριζόμενους κωδικοποιητές</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Χρησιμοποιεί τα μεταδεδομένα ενίσχυσης του Plex όταν υπάρχουν. Τα κομμάτια του ίδιου άλμπουμ παίζουν χωρίς κενά και χωρίς σταδιακή μετάβαση.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Χρησιμοποιεί τα μεταδεδομένα ενίσχυσης του διακομιστή όταν υπάρχουν. Τα κομμάτια του ίδιου άλμπουμ παίζουν χωρίς κενά και χωρίς σταδιακή μετάβαση.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Λήψη κομματιών</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Το Plex δεν παρείχε περιγραφή.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Ο διακομιστής δεν παρείχε περιγραφή.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Οι παρόμοιοι καλλιτέχνες δεν είναι διαθέσιμοι αυτήν τη στιγμή.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Το Plex δεν επέστρεψε παρόμοιους καλλιτέχνες.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Ο διακομιστής δεν επέστρεψε παρόμοιους καλλιτέχνες.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Οι στίχοι δεν είναι διαθέσιμοι εκτός σύνδεσης ή σε αυτόν τον διακομιστή.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Το Plex δεν παρείχε στίχους.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Ο διακομιστής δεν παρείχε στίχους.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Οι στίχοι δεν είναι διαθέσιμοι εκτός σύνδεσης ή σε αυτόν τον διακομιστή.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Το Plex δεν παρείχε στίχους.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Ο διακομιστής δεν παρείχε στίχους.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Το περιεχόμενο των έξυπνων λιστών αναπαραγωγής διαχειρίζεται μέσω φίλτρων του Plex. Οι νέες λίστες αναπαραγωγής χρησιμοποιούν τα επιλεγμένα κομμάτια/άλμπουμ ή την ουρά.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Οι νέες λίστες αναπαραγωγής χρησιμοποιούν τα επιλεγμένα κομμάτια/άλμπουμ ή την ουρά.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Οι έξυπνες λίστες χρησιμοποιούν φίλτρα Plex. Οι νέες λίστες χρησιμοποιούν τα επιλεγμένα κομμάτια/άλμπουμ ή την ουρά.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Οι νέες λίστες αναπαραγωγής χρησιμοποιούν τα επιλεγμένα κομμάτια/άλμπουμ ή την ουρά.</translation>
     </message>
   </context>
   <context>

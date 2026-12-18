@@ -11,7 +11,9 @@
 //! Otherwise they skip, unless `PLEXFREQ_REQUIRE_PULSE=1` (CI) makes that a
 //! failure.
 use super::super::{
-    output::{TEST_FLUSH, TEST_UNDERFLOWS},
+    output::{
+        TEST_FLUSH, TEST_GUARD_CORKS, TEST_GUARD_LOOKUPS, TEST_SERVER_UNCORK, TEST_UNDERFLOWS,
+    },
     Engine, Event, Sink, Snapshot, Source, RATE,
 };
 use std::{
@@ -142,6 +144,23 @@ fn sink_input() -> (String, String) {
         );
         thread::sleep(POLL);
     }
+}
+
+/// The server's cork flag for PlexFreq's single sink input.
+fn sink_input_corked() -> bool {
+    let (index, _) = sink_input();
+    let mut current = false;
+    for line in pactl(&["list", "sink-inputs"]).lines() {
+        let line = line.trim();
+        if let Some(found) = line.strip_prefix("Sink Input #") {
+            current = found == index;
+        } else if current {
+            if let Some(corked) = line.strip_prefix("Corked: ") {
+                return corked == "yes";
+            }
+        }
+    }
+    panic!("sink input {index} has no Corked field");
 }
 
 fn move_stream(sink: &str) {
@@ -666,6 +685,282 @@ fn pulse_stream_on_a_sink_that_stays_suspended_pauses_and_resumes_on_play() {
     probe.advances(1000, "after resume");
     assert!(probe.poll().position >= state.position);
     eprintln!("pulse_stuck_output: {}", probe.report());
+}
+
+/// A natural end with nothing following corks the drained stream on the
+/// server. Sink suspension itself is not observed: the test daemon keeps
+/// its sinks running and loads no module-suspend-on-idle.
+#[test]
+fn pulse_natural_end_corks_the_stream() {
+    let Some(_server) = isolated_server("pulse_natural_end_cork") else {
+        return;
+    };
+    const SECONDS: f64 = 4.;
+    let dir = tempfile::tempdir().unwrap();
+    let path = tone(dir.path(), "end.wav", SECONDS, 440.);
+    move_default_sink();
+    let engine = Engine::new(Sink::Pulse).unwrap();
+    let mut probe = Probe::new(&engine);
+    engine
+        .handle
+        .load(source(1, &path, SECONDS, ""), false)
+        .unwrap();
+    probe.playing();
+    assert!(!sink_input_corked(), "playing stream is uncorked");
+    probe.until(Duration::from_secs(10), "natural End", |_, events| {
+        events.iter().any(|e| matches!(e, Event::End { id: 1, .. }))
+    });
+    // The end's cork follows the sink's playout (1 s).
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !sink_input_corked() {
+        assert!(
+            Instant::now() < deadline,
+            "the ended stream stayed uncorked"
+        );
+        thread::sleep(POLL);
+    }
+    let state = probe.poll();
+    assert!(state.loaded && state.paused && !state.playing, "{state:?}");
+}
+
+/// A drain the server never answers still ends the track once the stream
+/// has run dry, and the ended stream is corked.
+#[test]
+fn pulse_unanswered_drain_still_ends_and_corks() {
+    let Some(_server) = isolated_server("pulse_unanswered_drain") else {
+        return;
+    };
+    let _restore = RestoreHooks;
+    super::super::pulse::TEST_LOSE_DRAIN.store(true, Ordering::Relaxed);
+    const SECONDS: f64 = 4.;
+    let dir = tempfile::tempdir().unwrap();
+    let path = tone(dir.path(), "lost-drain.wav", SECONDS, 440.);
+    move_default_sink();
+    let engine = Engine::new(Sink::Pulse).unwrap();
+    let mut probe = Probe::new(&engine);
+    engine
+        .handle
+        .load(source(1, &path, SECONDS, ""), false)
+        .unwrap();
+    probe.playing();
+    let start = Instant::now();
+    probe.until(
+        Duration::from_secs(15),
+        "End without a drain ack",
+        |_, events| events.iter().any(|e| matches!(e, Event::End { id: 1, .. })),
+    );
+    // Not before the tone played out and the fallback (5 s) passed; within
+    // it plus sink latency and polling.
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed >= Duration::from_secs_f64(SECONDS + 3.)
+            && elapsed <= Duration::from_secs_f64(SECONDS + 7.),
+        "End after {elapsed:?}"
+    );
+    let ended = probe.events.iter().find_map(|e| match e {
+        Event::End {
+            id: 1,
+            position,
+            listened,
+        } => Some((*position, *listened)),
+        _ => None,
+    });
+    assert_eq!(ended, Some((4000, 4000)), "End reports the whole track");
+    // The end's cork follows the sink's playout (1 s).
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !sink_input_corked() {
+        assert!(
+            Instant::now() < deadline,
+            "the ended stream stayed uncorked"
+        );
+        thread::sleep(POLL);
+    }
+}
+
+/// Clears the test hooks a failed test may have left set.
+struct RestoreHooks;
+impl Drop for RestoreHooks {
+    fn drop(&mut self) {
+        TEST_SERVER_UNCORK.store(false, Ordering::Relaxed);
+        TEST_FLUSH.store(false, Ordering::Relaxed);
+        super::super::pulse::TEST_LOSE_DRAIN.store(false, Ordering::Relaxed);
+        super::super::pulse::TEST_FAIL_DRAIN.store(false, Ordering::Relaxed);
+        super::super::pulse::TEST_NO_SUBSCRIBE.store(false, Ordering::Relaxed);
+    }
+}
+
+/// Pause, then uncork the stream on the server behind the output (as a
+/// session policy can), after discarding its queue when `empty`; the
+/// output must cork it again within `within` and stay paused.
+fn server_uncork_is_undone(test: &str, empty: bool, subscribed: bool, within: Duration) {
+    let Some(_server) = isolated_server(test) else {
+        return;
+    };
+    let _restore = RestoreHooks;
+    super::super::pulse::TEST_NO_SUBSCRIBE.store(!subscribed, Ordering::Relaxed);
+    const SECONDS: f64 = 30.;
+    let dir = tempfile::tempdir().unwrap();
+    let path = tone(dir.path(), "uncork.wav", SECONDS, 440.);
+    move_default_sink();
+    let engine = Engine::new(Sink::Pulse).unwrap();
+    let mut probe = Probe::new(&engine);
+    engine
+        .handle
+        .load(source(1, &path, SECONDS, ""), false)
+        .unwrap();
+    probe.playing();
+    probe.advances(500, "before pause");
+    engine.handle.pause().unwrap();
+    probe.until(Duration::from_secs(2), "paused", |s, _| s.paused);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !sink_input_corked() {
+        assert!(Instant::now() < deadline, "pause did not cork");
+        thread::sleep(POLL);
+    }
+    let corks = TEST_GUARD_CORKS.load(Ordering::Relaxed);
+    // The next services consume the hooks in this order: flush, then uncork.
+    TEST_FLUSH.store(empty, Ordering::Relaxed);
+    TEST_SERVER_UNCORK.store(true, Ordering::Relaxed);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while sink_input_corked() {
+        assert!(Instant::now() < deadline, "the test hook did not uncork");
+        thread::sleep(POLL);
+    }
+    let uncorked = Instant::now();
+    while !sink_input_corked() {
+        assert!(
+            uncorked.elapsed() < within,
+            "the server uncork was not undone"
+        );
+        thread::sleep(POLL);
+    }
+    assert!(
+        TEST_GUARD_CORKS.load(Ordering::Relaxed) > corks,
+        "not the guard's cork"
+    );
+    let state = probe.poll();
+    assert!(state.paused && !state.playing && !state.intent, "{state:?}");
+    // Play still resumes normally.
+    engine.handle.play().unwrap();
+    probe.until(Duration::from_secs(3), "Play", |s, _| s.playing);
+    probe.advances(500, "after play");
+}
+
+/// A paused stream with audio queued that a session policy uncorks on the
+/// server is corked again at the server's change notification.
+#[test]
+fn pulse_server_uncork_of_a_paused_stream_is_undone() {
+    server_uncork_is_undone("pulse_server_uncork", false, true, Duration::from_secs(2));
+}
+
+/// An empty paused stream uncorked on the server never underflows; the
+/// server's sink-input change notification corks it again.
+#[test]
+fn pulse_server_uncork_of_an_empty_paused_stream_is_undone() {
+    server_uncork_is_undone(
+        "pulse_server_uncork_empty",
+        true,
+        true,
+        Duration::from_secs(2),
+    );
+}
+
+/// Without the sink-input subscription, an empty paused stream uncorked on
+/// the server is corked again by the periodic assertion (5 s).
+#[test]
+fn pulse_server_uncork_without_subscription_is_undone() {
+    server_uncork_is_undone(
+        "pulse_server_uncork_unsubscribed",
+        true,
+        false,
+        Duration::from_secs(8),
+    );
+}
+
+/// Volume and mute changes of a paused stream's sink input post server
+/// changes too; the guard asks the server and leaves an input it holds
+/// corked alone.
+#[test]
+fn pulse_volume_and_mute_changes_of_a_paused_stream_send_no_cork() {
+    let Some(_server) = isolated_server("pulse_paused_volume_change") else {
+        return;
+    };
+    let _restore = RestoreHooks;
+    const SECONDS: f64 = 30.;
+    let dir = tempfile::tempdir().unwrap();
+    let path = tone(dir.path(), "volume.wav", SECONDS, 440.);
+    move_default_sink();
+    let engine = Engine::new(Sink::Pulse).unwrap();
+    let mut probe = Probe::new(&engine);
+    engine
+        .handle
+        .load(source(1, &path, SECONDS, ""), false)
+        .unwrap();
+    probe.playing();
+    engine.handle.pause().unwrap();
+    probe.until(Duration::from_secs(2), "paused", |s, _| s.paused);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !sink_input_corked() {
+        assert!(Instant::now() < deadline, "pause did not cork");
+        thread::sleep(POLL);
+    }
+    // Let the pause's own change settle before counting.
+    probe.run_for(Duration::from_millis(500));
+    let corks = TEST_GUARD_CORKS.load(Ordering::Relaxed);
+    let lookups = TEST_GUARD_LOOKUPS.load(Ordering::Relaxed);
+    let (index, _) = sink_input();
+    pactl(&["set-sink-input-volume", &index, "50%"]);
+    pactl(&["set-sink-input-mute", &index, "1"]);
+    pactl(&["set-sink-input-mute", &index, "0"]);
+    probe.run_for(Duration::from_secs(2));
+    assert!(sink_input_corked());
+    // The changes reached the guard, which looked the state up and sent no
+    // cork.
+    assert!(TEST_GUARD_LOOKUPS.load(Ordering::Relaxed) > lookups);
+    assert_eq!(TEST_GUARD_CORKS.load(Ordering::Relaxed), corks);
+}
+
+/// A drain the server answers with failure still ends the track (1 s after
+/// the stream ran dry) and the ended stream is corked.
+#[test]
+fn pulse_failed_drain_still_ends_and_corks() {
+    let Some(_server) = isolated_server("pulse_failed_drain") else {
+        return;
+    };
+    let _restore = RestoreHooks;
+    super::super::pulse::TEST_FAIL_DRAIN.store(true, Ordering::Relaxed);
+    const SECONDS: f64 = 4.;
+    let dir = tempfile::tempdir().unwrap();
+    let path = tone(dir.path(), "failed-drain.wav", SECONDS, 440.);
+    move_default_sink();
+    let engine = Engine::new(Sink::Pulse).unwrap();
+    let mut probe = Probe::new(&engine);
+    engine
+        .handle
+        .load(source(1, &path, SECONDS, ""), false)
+        .unwrap();
+    probe.playing();
+    let start = Instant::now();
+    probe.until(
+        Duration::from_secs(12),
+        "End after a failed drain",
+        |_, events| events.iter().any(|e| matches!(e, Event::End { id: 1, .. })),
+    );
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed >= Duration::from_secs_f64(SECONDS - 0.5)
+            && elapsed <= Duration::from_secs_f64(SECONDS + 4.),
+        "End after {elapsed:?}"
+    );
+    // The end's cork follows the sink's playout (1 s).
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !sink_input_corked() {
+        assert!(
+            Instant::now() < deadline,
+            "the ended stream stayed uncorked"
+        );
+        thread::sleep(POLL);
+    }
 }
 
 /// The sink-input lookup behind the stuck-output check reads the server's

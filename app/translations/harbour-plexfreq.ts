@@ -30,7 +30,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>Plex codec fallback</source>
+      <source>Server codec fallback</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -78,7 +78,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -113,7 +113,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>Plex codec fallback</source>
+      <source>Server codec fallback</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -165,7 +165,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -843,7 +843,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>No description provided by Plex.</source>
+      <source>No description provided by the server.</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -867,7 +867,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
+      <source>No similar artists returned by the server.</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -1969,7 +1969,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
+      <source>No lyrics provided by the server.</source>
       <translation type="unfinished" />
     </message>
     <message>
@@ -2012,7 +2012,7 @@
       <translation type="unfinished" />
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
+      <source>No lyrics provided by the server.</source>
       <translation type="unfinished" />
     </message>
   </context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation type="unfinished" />
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation type="unfinished" />
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2067,6 +2071,10 @@
     </message>
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
       <translation type="unfinished" />
     </message>
   </context>

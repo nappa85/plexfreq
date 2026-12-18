@@ -30,8 +30,8 @@
       <translation>Downloadlyd</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex-transkodning som reserve</translation>
+      <source>Server codec fallback</source>
+      <translation>Servertranskodning som reserve</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -78,8 +78,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Bruger forstærkningsmetadata fra Plex, når de findes. Numre fra samme album glider problemfrit over i hinanden uden crossfade.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Bruger forstærkningsmetadata fra serveren, når de findes. Numre fra samme album glider problemfrit over i hinanden uden crossfade.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -113,8 +113,8 @@
       <translation>Downloadlyd</translation>
     </message>
     <message>
-      <source>Plex codec fallback</source>
-      <translation>Plex-transkodning som reserve</translation>
+      <source>Server codec fallback</source>
+      <translation>Servertranskodning som reserve</translation>
     </message>
     <message>
       <source>Quality changes apply to following tracks and downloads. Completed local audio is preferred.</source>
@@ -165,8 +165,8 @@
       <translation>%1 dB</translation>
     </message>
     <message>
-      <source>Uses Plex gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
-      <translation>Bruger forstærkningsmetadata fra Plex, når de findes. Numre fra samme album glider problemfrit over i hinanden uden crossfade.</translation>
+      <source>Uses the server's gain metadata when available. Tracks within the same album keep gapless transitions without crossfade.</source>
+      <translation>Bruger forstærkningsmetadata fra serveren, når de findes. Numre fra samme album glider problemfrit over i hinanden uden crossfade.</translation>
     </message>
     <message>
       <source>Equalizer</source>
@@ -843,8 +843,8 @@
       <translation>Download numre</translation>
     </message>
     <message>
-      <source>No description provided by Plex.</source>
-      <translation>Plex leverer ingen beskrivelse.</translation>
+      <source>No description provided by the server.</source>
+      <translation>Serveren leverer ingen beskrivelse.</translation>
     </message>
     <message>
       <source>Read less</source>
@@ -867,8 +867,8 @@
       <translation>Lignende kunstnere er ikke tilgængelige lige nu.</translation>
     </message>
     <message>
-      <source>No similar artists returned by Plex.</source>
-      <translation>Plex returnerede ingen lignende kunstnere.</translation>
+      <source>No similar artists returned by the server.</source>
+      <translation>Serveren returnerede ingen lignende kunstnere.</translation>
     </message>
     <message>
       <source>Albums</source>
@@ -1969,8 +1969,8 @@
       <translation>Sangtekster er ikke tilgængelige offline eller på denne server.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex leverer ingen sangtekster.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveren leverer ingen sangtekster.</translation>
     </message>
     <message>
       <source>Reload lyrics</source>
@@ -2012,8 +2012,8 @@
       <translation>Sangtekster er ikke tilgængelige offline eller på denne server.</translation>
     </message>
     <message>
-      <source>No lyrics provided by Plex.</source>
-      <translation>Plex leverer ingen sangtekster.</translation>
+      <source>No lyrics provided by the server.</source>
+      <translation>Serveren leverer ingen sangtekster.</translation>
     </message>
   </context>
   <context>
@@ -2046,6 +2046,10 @@
       <source>Smart playlist contents are managed by Plex filters. New playlists use the selected tracks/album, or the queue.</source>
       <translation>Indholdet af smarte playlister styres af Plex-filtre. Nye playlister bruger de valgte numre/albummet eller køen.</translation>
     </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nye playlister bruger de valgte numre/albummet eller køen.</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistEditor</name>
@@ -2068,6 +2072,10 @@
     <message>
       <source>Smart playlists use Plex filters. New playlists use selected tracks/album, or the queue.</source>
       <translation>Smarte playlister bruger Plex-filtre. Nye playlister bruger valgte numre/album eller køen.</translation>
+    </message>
+    <message>
+      <source>New playlists use the selected tracks/album, or the queue.</source>
+      <translation>Nye playlister bruger de valgte numre/albummet eller køen.</translation>
     </message>
   </context>
   <context>
