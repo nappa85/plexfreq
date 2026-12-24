@@ -163,7 +163,7 @@ jobs:
           name: desktop-${{ needs.build.outputs.version }}
           path: packages/desktop
       # softprops/action-gh-release v3.0.4
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
         with:
           files: |
             packages/sailfish/RPMS/*.rpm
